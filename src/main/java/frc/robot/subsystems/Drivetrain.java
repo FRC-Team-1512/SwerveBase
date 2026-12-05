@@ -8,23 +8,27 @@ import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
-import edu.wpi.first.math.kinematics.SwerveModulePosition;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
-import edu.wpi.first.networktables.DoublePublisher;
-import edu.wpi.first.networktables.IntegerPublisher;
-import edu.wpi.first.networktables.NetworkTable;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StructArrayPublisher;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveDriveKinematics;
+import org.wpilib.math.kinematics.SwerveModulePosition;
+import org.wpilib.math.kinematics.SwerveModuleState;
+import org.wpilib.networktables.DoublePublisher;
+import org.wpilib.networktables.IntegerPublisher;
+import org.wpilib.networktables.NetworkTable;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.StructArrayPublisher;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.system.Timer;
+import org.wpilib.command2.SubsystemBase;
 import frc.robot.Constants;
 import frc.robot.RobotMap;
 import frc.robot.utils.LimelightHelpers;
@@ -40,8 +44,8 @@ public class Drivetrain extends SubsystemBase {
     private SwerveModule[] _modules;
     private final Pigeon2 _gyro;
 
-    private ChassisSpeeds _desiredChassisSpeeds;
-    private ChassisSpeeds _previousDesiredChassisSpeeds;
+    private ChassisVelocities _desiredChassisVelocities;
+    private ChassisVelocities _previousDesiredChassisVelocities;
     private SwerveModulePosition[] _measuredPositions;
 
     private Rotation2d _headingTarget;
@@ -83,8 +87,8 @@ public class Drivetrain extends SubsystemBase {
 
         // -------------------------------------------------------------------------------------
 
-        _desiredChassisSpeeds = new ChassisSpeeds(0.0, 0.0, 0.0);
-        _previousDesiredChassisSpeeds = _desiredChassisSpeeds;
+        _desiredChassisVelocities = new ChassisVelocities(0.0, 0.0, 0.0);
+        _previousDesiredChassisVelocities = _desiredChassisVelocities;
         _measuredPositions = new SwerveModulePosition[4];
         for (int i = 0; i < 4; i++) {
             _measuredPositions[i] = _modules[i].getPosition();
@@ -108,12 +112,12 @@ public class Drivetrain extends SubsystemBase {
 
         // -------------------------------------------------------------------------------------
 
-        Optional<Alliance> alliance = DriverStation.getAlliance();
-        _isRedAlliance = alliance.filter(value -> value == Alliance.Red).isPresent();
+        Optional<Alliance> alliance = MatchState.getAlliance();
+        _isRedAlliance = alliance.filter(value -> value == Alliance.RED).isPresent();
 
         _isSeed = false;
 
-        _lastTime = Timer.getFPGATimestamp();
+        _lastTime = Timer.getTimestamp();
         _deltaT = 1.0 / Constants.TICK_PER_SECOND;
 
         NetworkTableInstance inst = NetworkTableInstance.getDefault();
@@ -164,7 +168,7 @@ public class Drivetrain extends SubsystemBase {
     @Override
     public void periodic() {
         updateTime();
-        updateSpeeds(_desiredChassisSpeeds);
+        updateSpeeds(_desiredChassisVelocities);
         updateOdometry();
         _headingPublisher.set(new Rotation2d[] { getHeading() });
         _timePublisher.set(getDeltaT());
@@ -203,14 +207,14 @@ public class Drivetrain extends SubsystemBase {
 
     // =======================================================================================
 
-    private void updateSpeeds(ChassisSpeeds speeds) {
+    private void updateSpeeds(ChassisVelocities speeds) {
         if (speeds == null) {
-            speeds = new ChassisSpeeds();
+            speeds = new ChassisVelocities();
         }
 
-        ChassisSpeeds limited = limitChassisAcceleration(
+        ChassisVelocities limited = limitChassisAcceleration(
                 speeds,
-                _previousDesiredChassisSpeeds,
+                _previousDesiredChassisVelocities,
                 getDeltaT(),
                 Constants.Drivetrain.MAX_TRANSLATOIN_ACCELERATION_METERS_PER_SECOND_SQUARED,
                 Constants.Drivetrain.MAX_ROTATION_ACCELERATION_RADIANS_PER_SECOND_SQUARED);
@@ -218,32 +222,32 @@ public class Drivetrain extends SubsystemBase {
         SwerveModuleState desiredStates[] = _kinematics.toSwerveModuleStates(limited);
         setModuleStates(desiredStates);
 
-        _previousDesiredChassisSpeeds = limited;
+        _previousDesiredChassisVelocities = limited;
     }
 
-    public void setRobotRelativeSpeeds(ChassisSpeeds speeds) {
-        _desiredChassisSpeeds = speeds;
+    public void setRobotRelativeSpeeds(ChassisVelocities speeds) {
+        _desiredChassisVelocities = speeds;
     }
 
     public void setRobotRelativeSpeeds(double vx, double vy, double omega) {
-        setRobotRelativeSpeeds(new ChassisSpeeds(vx, vy, omega));
+        setRobotRelativeSpeeds(new ChassisVelocities(vx, vy, omega));
     }
 
-    public void setFieldRelativeSpeeds(ChassisSpeeds fieldRelativeSpeeds) {
+    public void setFieldRelativeSpeeds(ChassisVelocities fieldRelativeSpeeds) {
         _headingTarget = _headingTarget
-                .plus(Rotation2d.fromRadians(fieldRelativeSpeeds.omegaRadiansPerSecond * getDeltaT()));
+                .plus(Rotation2d.fromRadians(fieldRelativeSpeeds.omega * getDeltaT()));
         double headingCorrectionOmegaRadiansPerSecond = _headingController.calculate(getHeading().getRadians(),
                 _headingTarget.getRadians()) * Constants.Drivetrain.HEADING_COEFF;
-        fieldRelativeSpeeds.omegaRadiansPerSecond += headingCorrectionOmegaRadiansPerSecond;
+        fieldRelativeSpeeds.omega += headingCorrectionOmegaRadiansPerSecond;
 
-        ChassisSpeeds robotRelativeSpeeds = ChassisSpeeds.fromFieldRelativeSpeeds(
+        ChassisVelocities robotRelativeSpeeds = ChassisVelocities.fromFieldRelativeSpeeds(
                 fieldRelativeSpeeds,
                 getHeading());
         setRobotRelativeSpeeds(robotRelativeSpeeds);
     }
 
     public void setFieldRelativeSpeeds(double vx, double vy, double omega) {
-        setFieldRelativeSpeeds(new ChassisSpeeds(vx, vy, omega));
+        setFieldRelativeSpeeds(new ChassisVelocities(vx, vy, omega));
     }
 
     private void setModuleStates(SwerveModuleState[] states) {
@@ -255,25 +259,25 @@ public class Drivetrain extends SubsystemBase {
     }
 
     public void stop() {
-        setRobotRelativeSpeeds(new ChassisSpeeds(0.0, 0.0, 0.0));
+        setRobotRelativeSpeeds(new ChassisVelocities(0.0, 0.0, 0.0));
     }
 
-    public ChassisSpeeds getMeasuredRelativeSpeeds() {
+    public ChassisVelocities getMeasuredRelativeSpeeds() {
         if (_modules == null || _modules.length == 0) {
-            return new ChassisSpeeds();
+            return new ChassisVelocities();
         }
         SwerveModuleState[] states = new SwerveModuleState[_modules.length];
         for (SwerveModule module : _modules) {
             states[module.getIndex()] = module.getState();
         }
-        return _kinematics.toChassisSpeeds(states);
+        return _kinematics.toChassisVelocities(states);
     }
 
-    private ChassisSpeeds limitChassisAcceleration(ChassisSpeeds desired, ChassisSpeeds previous, double dt,
+    private ChassisVelocities limitChassisAcceleration(ChassisVelocities desired, ChassisVelocities previous, double dt,
             double maxAccel, double maxAngularAccel) {
-        double dx = desired.vxMetersPerSecond - previous.vxMetersPerSecond;
-        double dy = desired.vyMetersPerSecond - previous.vyMetersPerSecond;
-        double dw = desired.omegaRadiansPerSecond - previous.omegaRadiansPerSecond;
+        double dx = desired.vx - previous.vx;
+        double dy = desired.vy - previous.vy;
+        double dw = desired.omega - previous.omega;
 
         double deltaNorm = Math.sqrt(dx * dx + dy * dy);
         if (deltaNorm > maxAccel * dt) {
@@ -287,11 +291,11 @@ public class Drivetrain extends SubsystemBase {
             dw *= scale;
         }
 
-        double vx = previous.vxMetersPerSecond + dx;
-        double vy = previous.vyMetersPerSecond + dy;
-        double omega = previous.omegaRadiansPerSecond + dw;
+        double vx = previous.vx + dx;
+        double vy = previous.vy + dy;
+        double omega = previous.omega + dw;
 
-        return new ChassisSpeeds(vx, vy, omega);
+        return new ChassisVelocities(vx, vy, omega);
     }
 
     public void setHeadingTarget(Rotation2d targetRotation) {
@@ -329,7 +333,7 @@ public class Drivetrain extends SubsystemBase {
             _measuredPositions[module.getIndex()] = module.getPosition();
         }
 
-        _odometry.updateWithTime(Timer.getFPGATimestamp(), getHeading(), _measuredPositions);
+        _odometry.updateWithTime(Timer.getTimestamp(), getHeading(), _measuredPositions);
 
         _previousPose = _currentPose;
         _currentPose = _odometry.getEstimatedPosition();
@@ -349,12 +353,12 @@ public class Drivetrain extends SubsystemBase {
         _odometry.resetPose(pose);
         _currentPose = pose;
         _previousPose = pose;
-        _lastTime = Timer.getFPGATimestamp();
+        _lastTime = Timer.getTimestamp();
         _headingTarget = pose.getRotation();
     }
 
     private void updateTime() {
-        double currentTime = Timer.getFPGATimestamp();
+        double currentTime = Timer.getTimestamp();
         _deltaT = currentTime - _lastTime;
         _lastTime = currentTime;
     }

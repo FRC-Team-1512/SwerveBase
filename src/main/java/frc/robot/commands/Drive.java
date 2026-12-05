@@ -1,7 +1,7 @@
 package frc.robot.commands;
 
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.wpilibj2.command.Command;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.command2.Command;
 import frc.robot.RobotContainer;
 import frc.robot.subsystems.Drivetrain;
 //lines 3-6 import things
@@ -39,7 +39,7 @@ public class Drive extends Command {
             //multiplies rotational speed by 3 if not in slow mode
         }
 
-        _drivetrain.setFieldRelativeSpeeds(new ChassisSpeeds(vx, vy, rot));
+        _drivetrain.setFieldRelativeSpeeds(new ChassisVelocities(vx, vy, rot));
         //sets the drivetrain speeds based on joystick inputs
     
     }

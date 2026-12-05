@@ -1,9 +1,9 @@
 package frc.robot.commands;
 // Angle of rotation for the robot's wheels.
-import edu.wpi.first.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation2d;
 // for human interface and command
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
+import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.command2.Command;
 //for reading joystick output
 import frc.robot.RobotContainer;
 import frc.robot.subsystems.SwerveModule;

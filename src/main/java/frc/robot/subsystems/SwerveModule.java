@@ -1,6 +1,6 @@
 package frc.robot.subsystems;
 
-import static edu.wpi.first.units.Units.*;
+import static org.wpilib.units.Units.*;
 
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.hardware.TalonFX;
@@ -11,13 +11,17 @@ import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.VelocityVoltage;
 
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.kinematics.SwerveModulePosition;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.SwerveModulePosition;
+import org.wpilib.math.kinematics.SwerveModuleState;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.command2.SubsystemBase;
 
 import frc.robot.Constants;
 
@@ -92,7 +96,7 @@ public class SwerveModule extends SubsystemBase {
 
         StatusCode steerMotorStatus = applyConfigWithRetry("Steer", config.moduleName, () -> _steerMotor.getConfigurator().apply(_steerMotorConfig));
         if (!steerMotorStatus.isOK()) {
-            DriverStation.reportError(
+            DriverStationErrors.reportError(
                 "Failed to apply steer motor config for module " + config.moduleName + 
                 " after retries. Status: " + steerMotorStatus,
                 false
@@ -100,7 +104,7 @@ public class SwerveModule extends SubsystemBase {
         }
         StatusCode driveMotorStatus = applyConfigWithRetry("Drive", config.moduleName, () -> _driveMotor.getConfigurator().apply(_driveMotorConfig));
         if (!driveMotorStatus.isOK()) {
-            DriverStation.reportError(
+            DriverStationErrors.reportError(
                 "Failed to apply drive motor config for module " + config.moduleName + 
                 " after retries. Status: " + driveMotorStatus,
                 false
@@ -108,7 +112,7 @@ public class SwerveModule extends SubsystemBase {
         }
         StatusCode encoderStatus = applyConfigWithRetry("Encoder", config.moduleName, () -> _encoder.getConfigurator().apply(_encoderConfig));
         if (!encoderStatus.isOK()) {
-            DriverStation.reportError("Failed to apply encoder config for module " + config.moduleName + 
+            DriverStationErrors.reportError("Failed to apply encoder config for module " + config.moduleName + 
                 " after retries. Status: " + encoderStatus,
                 false
             );
@@ -130,12 +134,12 @@ public class SwerveModule extends SubsystemBase {
 
     public void setState(SwerveModuleState state) {
         SwerveModuleState optimizedState = new SwerveModuleState(
-            state.speedMetersPerSecond, 
+            state.velocity, 
             state.angle
         );
         optimizedState.optimize(getSteerAngle());
         
-        _desiredModuleState.speedMetersPerSecond = optimizedState.speedMetersPerSecond;
+        _desiredModuleState.velocity = optimizedState.velocity;
         _desiredModuleState.angle = optimizedState.angle;
     }
 
@@ -146,7 +150,7 @@ public class SwerveModule extends SubsystemBase {
     private void updateState() {
         _steerMotor.set(_steerPositionSpeed.calculate(_encoder.getAbsolutePosition().getValueAsDouble(), _desiredModuleState.angle.getRotations()));
 
-        double driveRotationsPerSecond = _desiredModuleState.speedMetersPerSecond 
+        double driveRotationsPerSecond = _desiredModuleState.velocity 
             / (Constants.Drivetrain.Hardware.WHEEL_DIAMETER_METER * Math.PI);
 
         driveRotationsPerSecond /= Constants.Drivetrain.Hardware.WHEEL_DIAMETER_METER * Math.PI; //TODO Magic Constant!!!
@@ -208,7 +212,7 @@ public class SwerveModule extends SubsystemBase {
             try {
                 status = applier.call();
             } catch (Exception e) {
-                DriverStation.reportError("Exception while applying " + motorRole + " config for module " + moduleName + ": " + e.getMessage(), false);
+                DriverStationErrors.reportError("Exception while applying " + motorRole + " config for module " + moduleName + ": " + e.getMessage(), false);
                 status = StatusCode.GeneralError;
             }
             if (status.isOK()) {
