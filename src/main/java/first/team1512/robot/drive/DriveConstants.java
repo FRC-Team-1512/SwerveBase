@@ -32,7 +32,7 @@ public class DriveConstants {
     }
 
     public static final class Tunable {
-        // numbers from last year
+        // test numbers based on VelocityVoltage, will be tuned.
         public static final double STEER_KS = 0.1;
         public static final double STEER_KV = 3.0;
         public static final double STEER_KA = 0.0;
