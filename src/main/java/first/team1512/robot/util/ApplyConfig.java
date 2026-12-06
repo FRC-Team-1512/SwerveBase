@@ -19,7 +19,12 @@ public class ApplyConfig {
             }
             if (status.isOK()) { return status; }
         }
-        new Alert("Config", deviceName,  deviceName + " config Failed: " + status, Alert.Level.HIGH).set(true);
+        Alert alert = new Alert("Config", deviceName, deviceName + " config Failed: " + status, Alert.Level.HIGH);
+        try {
+            alert.set(true);
+        } finally {
+            alert.close();
+        }
         return status;
     }
 }
