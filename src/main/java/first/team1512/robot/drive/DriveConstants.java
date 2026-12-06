@@ -1,0 +1,56 @@
+package first.team1512.robot.drive;
+
+import com.ctre.phoenix6.signals.InvertedValue;
+import com.ctre.phoenix6.signals.NeutralModeValue;
+
+public class DriveConstants {
+    private DriveConstants() {}
+
+    public enum ModuleLocation {
+        FRONT_LEFT, FRONT_RIGHT, BACK_LEFT, BACK_RIGHT
+    }
+
+    
+    public static final class Module {
+        public static final double STEER_SENSOR_TO_MECHANISM_RATIO = 1.0/1.0;
+        public static final double STEER_ROTOR_TO_SENSOR_RATIO = 287.0 / 11.0; // around 26.09
+
+        public static final double DRIVE_SENSOR_TO_MECHANISM_RATIO = 6.03; // mk5n, R2
+
+        public static final int STEER_SUPPLY_CURRENT_LIMIT = 40;
+        public static final int STEER_STATOR_CURRENT_LIMIT = 60;
+        public static final NeutralModeValue STEER_NEUTRAL_MODE = NeutralModeValue.Brake;
+        public static final InvertedValue STEER_INVERTED = InvertedValue.CounterClockwise_Positive;
+
+        public static final int DRIVE_SUPPLY_CURRENT_LIMIT = 60;
+        public static final int DRIVE_STATOR_CURRENT_LIMIT = 100;
+        public static final NeutralModeValue DRIVE_NEUTRAL_MODE = NeutralModeValue.Brake;
+    }
+
+    public static final class Chassis {
+
+    }
+
+    public static final class Tunable {
+        // numbers from last year
+        public static final double STEER_KS = 0.1;
+        public static final double STEER_KV = 3.0;
+        public static final double STEER_KA = 0.0;
+        public static final double STEER_KP = 50.0;
+        public static final double STEER_KI = 0.0;
+        public static final double STEER_KD = 0.5;
+        public static final double STEER_MM_CRUISE_VELOCITY = 0.0;
+        public static final double STEER_MM_EXPO_KV = 3.1;
+        public static final double STEER_MM_EXPO_KA = 0.1;
+
+        public static final double DRIVE_KS = 0.1;
+        public static final double DRIVE_KV = 0.75;
+        public static final double DRIVE_KA = 0.0;
+        public static final double DRIVE_KP = 0.4;
+        public static final double DRIVE_KI = 0.0;
+        public static final double DRIVE_KD = 0.07;
+
+        public static final double WHEEL_DIAMETER_METERS = 0.1016; // 4 inches, should be in preferences in future
+        public static final double WHEEL_CIRCUMFERENCE_METERS = WHEEL_DIAMETER_METERS * Math.PI;
+    }
+}

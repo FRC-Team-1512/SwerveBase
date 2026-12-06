@@ -1,0 +1,155 @@
+package first.team1512.robot.drive;
+
+import first.team1512.robot.util.ApplyConfig;
+
+import com.ctre.phoenix6.CANBus;
+import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.SensorDirectionValue;
+import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.controls.MotionMagicExpoVoltage;
+import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
+import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.hardware.CANcoder;
+import com.ctre.phoenix6.configs.CANcoderConfiguration;
+import com.ctre.phoenix6.configs.MotionMagicConfigs;
+import com.ctre.phoenix6.configs.Slot0Configs;
+
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.SwerveModuleAcceleration;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.math.kinematics.SwerveModulePosition;
+
+public class SwerveModule {
+    private final TalonFX steerMotor;
+    private final TalonFX driveMotor;
+    private final CANcoder steerEncoder;
+    private final ModuleConfiguration config;
+    
+    private final SwerveModuleAcceleration setpointAcceleration;
+    private final SwerveModuleVelocity setpointVelocity;
+
+    private final MotionMagicExpoVoltage steerRequest;
+    private final VelocityVoltage driveRequest; // switch to VelocityTorqueCurrentFOC after checking that it works.
+
+    public SwerveModule(int steerCanId, int driveCanId, int encoderCanId, ModuleConfiguration config) {
+        this.steerMotor = new TalonFX(steerCanId, config.canBus());
+        this.driveMotor = new TalonFX(driveCanId, config.canBus());
+        this.steerEncoder = new CANcoder(encoderCanId, config.canBus());
+        this.config = config;
+
+        configure();
+
+        setpointAcceleration = new SwerveModuleAcceleration();
+        setpointVelocity = new SwerveModuleVelocity();
+
+        steerRequest = new MotionMagicExpoVoltage(0);
+        driveRequest = new VelocityVoltage(0);
+    }
+
+    private void configure() {
+        CANcoderConfiguration encoderConfig = new CANcoderConfiguration();
+        encoderConfig.MagnetSensor.AbsoluteSensorDiscontinuityPoint = 0.5;
+        encoderConfig.MagnetSensor.SensorDirection = SensorDirectionValue.CounterClockwise_Positive;
+        encoderConfig.MagnetSensor.withMagnetOffset(config.encoderOffset().getRotations());
+        ApplyConfig.withRetry(config.moduleName() + " Encoder", () -> steerEncoder.getConfigurator().apply(encoderConfig));
+
+        TalonFXConfiguration steerConfig = new TalonFXConfiguration();
+        steerConfig.Feedback.withFusedCANcoder(steerEncoder);
+        steerConfig.Feedback.SensorToMechanismRatio = DriveConstants.Module.STEER_SENSOR_TO_MECHANISM_RATIO;
+        steerConfig.Feedback.RotorToSensorRatio = DriveConstants.Module.STEER_ROTOR_TO_SENSOR_RATIO;
+        Slot0Configs steerSlot0 = steerConfig.Slot0;
+        steerSlot0.kS = DriveConstants.Tunable.STEER_KS;
+        steerSlot0.kV = DriveConstants.Tunable.STEER_KV;
+        steerSlot0.kA = DriveConstants.Tunable.STEER_KA;
+        steerSlot0.kP = DriveConstants.Tunable.STEER_KP;
+        steerSlot0.kI = DriveConstants.Tunable.STEER_KI;
+        steerSlot0.kD = DriveConstants.Tunable.STEER_KD;
+        MotionMagicConfigs steerMotionMagic = steerConfig.MotionMagic;
+        steerMotionMagic.MotionMagicCruiseVelocity = DriveConstants.Tunable.STEER_MM_CRUISE_VELOCITY;
+        steerMotionMagic.MotionMagicExpo_kV = DriveConstants.Tunable.STEER_MM_EXPO_KV;
+        steerMotionMagic.MotionMagicExpo_kA = DriveConstants.Tunable.STEER_MM_EXPO_KA;
+        steerConfig.ClosedLoopGeneral.ContinuousWrap = true;
+        steerConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
+        steerConfig.CurrentLimits.SupplyCurrentLimit = DriveConstants.Module.STEER_SUPPLY_CURRENT_LIMIT;
+        steerConfig.CurrentLimits.StatorCurrentLimitEnable = true;
+        steerConfig.CurrentLimits.StatorCurrentLimit = DriveConstants.Module.STEER_STATOR_CURRENT_LIMIT;
+        steerConfig.MotorOutput.NeutralMode = DriveConstants.Module.STEER_NEUTRAL_MODE;
+        steerConfig.MotorOutput.Inverted = DriveConstants.Module.STEER_INVERTED;
+        ApplyConfig.withRetry(config.moduleName() + " Steer", () -> steerMotor.getConfigurator().apply(steerConfig));
+
+        TalonFXConfiguration driveConfig = new TalonFXConfiguration();
+        driveConfig.Feedback.SensorToMechanismRatio = DriveConstants.Module.DRIVE_SENSOR_TO_MECHANISM_RATIO;
+        Slot0Configs driveSlot0 = driveConfig.Slot0;
+        driveSlot0.kS = DriveConstants.Tunable.DRIVE_KS;
+        driveSlot0.kV = DriveConstants.Tunable.DRIVE_KV;
+        driveSlot0.kA = DriveConstants.Tunable.DRIVE_KA;
+        driveSlot0.kP = DriveConstants.Tunable.DRIVE_KP;
+        driveSlot0.kI = DriveConstants.Tunable.DRIVE_KI;
+        driveSlot0.kD = DriveConstants.Tunable.DRIVE_KD;
+        driveConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
+        driveConfig.CurrentLimits.SupplyCurrentLimit = DriveConstants.Module.DRIVE_SUPPLY_CURRENT_LIMIT;
+        driveConfig.CurrentLimits.StatorCurrentLimitEnable = true;
+        driveConfig.CurrentLimits.StatorCurrentLimit = DriveConstants.Module.DRIVE_STATOR_CURRENT_LIMIT;
+        driveConfig.MotorOutput.NeutralMode = DriveConstants.Module.DRIVE_NEUTRAL_MODE;
+        ApplyConfig.withRetry(config.moduleName() + " Drive", () -> driveMotor.getConfigurator().apply(driveConfig));
+    }
+
+    public void setVelocity(SwerveModuleVelocity velocity) {
+        setTarget(velocity, new SwerveModuleAcceleration());
+    }
+
+    public void setTarget(SwerveModuleVelocity velocity, SwerveModuleAcceleration acceleration) {
+        setpointVelocity.velocity = velocity.velocity;
+        setpointVelocity.angle = velocity.angle;
+        setpointAcceleration.acceleration = acceleration.acceleration;
+        setpointAcceleration.angle = acceleration.angle;
+    }
+
+    public void periodic() {
+        SwerveModuleVelocity optimized = setpointVelocity.optimize(getMeasuredSteerAngle());
+        double optimizedRotation = optimized.angle.getRotations();
+        double optimizedVelocity = optimized.velocity;
+        double optimizedVelocityRps = optimizedVelocity / DriveConstants.Tunable.WHEEL_CIRCUMFERENCE_METERS;
+
+        double wheelAccel = setpointAcceleration.acceleration * setpointAcceleration.angle.minus(optimized.angle).getCos();
+        double wheelAccelRpsPerSec = wheelAccel / DriveConstants.Tunable.WHEEL_CIRCUMFERENCE_METERS;
+
+        steerMotor.setControl(steerRequest.withPosition(optimizedRotation));
+        driveMotor.setControl(driveRequest.withVelocity(optimizedVelocityRps).withAcceleration(wheelAccelRpsPerSec));
+    }
+
+    public Rotation2d getMeasuredSteerAngle() {
+        return Rotation2d.fromRotations(steerEncoder.getAbsolutePosition().getValueAsDouble());
+    }
+
+    public SwerveModuleVelocity getMeasuredVelocity() {
+        double metersPerSecond = driveMotor.getVelocity().getValueAsDouble() * DriveConstants.Tunable.WHEEL_CIRCUMFERENCE_METERS;
+        return new SwerveModuleVelocity(metersPerSecond, getMeasuredSteerAngle());
+    }
+
+    public boolean isHealthy() {
+        return steerMotor.isConnected() && driveMotor.isConnected() && steerEncoder.isConnected();
+    }
+
+    public Translation2d getLocation() {
+        return config.position();
+    }
+
+    public DriveConstants.ModuleLocation getModuleLocation() {
+        return config.moduleLocation();
+    }
+
+    public SwerveModulePosition getMeasuredPosition() {
+        double rotations = driveMotor.getPosition().getValueAsDouble();
+        double distanceMeters = rotations * DriveConstants.Tunable.WHEEL_CIRCUMFERENCE_METERS;
+        return new SwerveModulePosition(distanceMeters, getMeasuredSteerAngle());
+    }
+
+    public record ModuleConfiguration(
+        String moduleName, 
+        DriveConstants.ModuleLocation moduleLocation, 
+        Translation2d position, 
+        Rotation2d encoderOffset, 
+        CANBus canBus) {}
+}
