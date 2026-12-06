@@ -1,5 +1,11 @@
 package first.team1512.robot.drive;
 
+import first.team1512.robot.Ports;
+
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+
+import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 
@@ -25,6 +31,22 @@ public class DriveConstants {
         public static final int DRIVE_SUPPLY_CURRENT_LIMIT = 60;
         public static final int DRIVE_STATOR_CURRENT_LIMIT = 100;
         public static final NeutralModeValue DRIVE_NEUTRAL_MODE = NeutralModeValue.Brake;
+
+        public static final double FB_LENGTH = 0.66675; // 26.25 inches
+        public static final double LR_LENGTH = 0.66675; // 26.25 inches
+
+        public static final SwerveModule.ModuleConfiguration FRONT_LEFT = new SwerveModule.ModuleConfiguration(
+            "FrontLeft", ModuleLocation.FRONT_LEFT, new Translation2d(FB_LENGTH/2.0, LR_LENGTH/2.0), Rotation2d.fromDegrees(0.0), new CANBus(Ports.CanId.FL_STEER.port)
+        );
+        public static final SwerveModule.ModuleConfiguration FRONT_RIGHT = new SwerveModule.ModuleConfiguration(
+            "FrontRight", ModuleLocation.FRONT_RIGHT, new Translation2d(FB_LENGTH/2.0, -LR_LENGTH/2.0), Rotation2d.fromDegrees(0.0), new CANBus(Ports.CanId.FR_STEER.port)
+        );
+        public static final SwerveModule.ModuleConfiguration BACK_LEFT = new SwerveModule.ModuleConfiguration(
+            "BackLeft", ModuleLocation.BACK_LEFT, new Translation2d(-FB_LENGTH/2.0, LR_LENGTH/2.0), Rotation2d.fromDegrees(0.0), new CANBus(Ports.CanId.BL_STEER.port)
+        );
+        public static final SwerveModule.ModuleConfiguration BACK_RIGHT = new SwerveModule.ModuleConfiguration(
+            "BackRight", ModuleLocation.BACK_RIGHT, new Translation2d(-FB_LENGTH/2.0, -LR_LENGTH/2.0), Rotation2d.fromDegrees(0.0), new CANBus(Ports.CanId.BR_STEER.port)
+        );
     }
 
     public static final class Chassis {
@@ -49,6 +71,13 @@ public class DriveConstants {
         public static final double DRIVE_KP = 0.4;
         public static final double DRIVE_KI = 0.0;
         public static final double DRIVE_KD = 0.07;
+
+        public static final double AUTO_TRANSLATION_KP = 0.5;
+        public static final double AUTO_TRANSLATION_KI = 0.0;
+        public static final double AUTO_TRANSLATION_KD = 0.0;
+        public static final double AUTO_ROTATION_KP = 0.5;
+        public static final double AUTO_ROTATION_KI = 0.0;
+        public static final double AUTO_ROTATION_KD = 0.0;
 
         public static final double WHEEL_DIAMETER_METERS = 0.1016; // 4 inches, should be in preferences in future
         public static final double WHEEL_CIRCUMFERENCE_METERS = WHEEL_DIAMETER_METERS * Math.PI;

@@ -132,6 +132,10 @@ public class SwerveModule {
         return steerMotor.isConnected() && driveMotor.isConnected() && steerEncoder.isConnected();
     }
 
+    public int getIndex() {
+        return config.moduleLocation().ordinal();
+    }
+
     public Translation2d getLocation() {
         return config.position();
     }
