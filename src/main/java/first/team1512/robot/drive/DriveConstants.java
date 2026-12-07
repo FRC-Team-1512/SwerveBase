@@ -79,7 +79,6 @@ public class DriveConstants {
         public static final double AUTO_ROTATION_KI = 0.0;
         public static final double AUTO_ROTATION_KD = 0.0;
 
-        public static final double WHEEL_DIAMETER_METERS = 0.1016; // 4 inches, should be in preferences in future
-        public static final double WHEEL_CIRCUMFERENCE_METERS = WHEEL_DIAMETER_METERS * Math.PI;
+        public static final double WHEEL_DIAMETER_METERS = 0.1016; // 4 inches, referred from preferences
     }
 }

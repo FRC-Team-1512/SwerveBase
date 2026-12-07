@@ -7,7 +7,7 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.MotionMagicExpoVoltage;
-import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
+// import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.VelocityVoltage;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
@@ -32,7 +32,9 @@ public class SwerveModule {
     private final MotionMagicExpoVoltage steerRequest;
     private final VelocityVoltage driveRequest; // switch to VelocityTorqueCurrentFOC after checking that it works.
 
-    public SwerveModule(int steerCanId, int driveCanId, int encoderCanId, ModuleConfiguration config) {
+    private double wheelCircumferenceMeters;
+
+    public SwerveModule(int steerCanId, int driveCanId, int encoderCanId, ModuleConfiguration config, double wheelCircumferenceMeters) {
         this.steerMotor = new TalonFX(steerCanId, config.canBus());
         this.driveMotor = new TalonFX(driveCanId, config.canBus());
         this.steerEncoder = new CANcoder(encoderCanId, config.canBus());
@@ -45,6 +47,8 @@ public class SwerveModule {
 
         steerRequest = new MotionMagicExpoVoltage(0);
         driveRequest = new VelocityVoltage(0);
+
+        this.wheelCircumferenceMeters = wheelCircumferenceMeters;
     }
 
     private void configure() {
@@ -106,14 +110,16 @@ public class SwerveModule {
         setpointAcceleration.angle = acceleration.angle;
     }
 
+    public void setWheelCircumferenceMeters(double wheelCircumferenceMeters) { this.wheelCircumferenceMeters = wheelCircumferenceMeters; }
+
     public void periodic() {
         SwerveModuleVelocity optimized = setpointVelocity.optimize(getMeasuredSteerAngle());
         double optimizedRotation = optimized.angle.getRotations();
         double optimizedVelocity = optimized.velocity;
-        double optimizedVelocityRps = optimizedVelocity / DriveConstants.Tunable.WHEEL_CIRCUMFERENCE_METERS;
+        double optimizedVelocityRps = optimizedVelocity / wheelCircumferenceMeters;
 
         double wheelAccel = setpointAcceleration.acceleration * setpointAcceleration.angle.minus(optimized.angle).getCos();
-        double wheelAccelRpsPerSec = wheelAccel / DriveConstants.Tunable.WHEEL_CIRCUMFERENCE_METERS;
+        double wheelAccelRpsPerSec = wheelAccel / wheelCircumferenceMeters;
 
         steerMotor.setControl(steerRequest.withPosition(optimizedRotation));
         driveMotor.setControl(driveRequest.withVelocity(optimizedVelocityRps).withAcceleration(wheelAccelRpsPerSec));
@@ -124,7 +130,7 @@ public class SwerveModule {
     }
 
     public SwerveModuleVelocity getMeasuredVelocity() {
-        double metersPerSecond = driveMotor.getVelocity().getValueAsDouble() * DriveConstants.Tunable.WHEEL_CIRCUMFERENCE_METERS;
+        double metersPerSecond = driveMotor.getVelocity().getValueAsDouble() * wheelCircumferenceMeters;
         return new SwerveModuleVelocity(metersPerSecond, getMeasuredSteerAngle());
     }
 
@@ -146,7 +152,7 @@ public class SwerveModule {
 
     public SwerveModulePosition getMeasuredPosition() {
         double rotations = driveMotor.getPosition().getValueAsDouble();
-        double distanceMeters = rotations * DriveConstants.Tunable.WHEEL_CIRCUMFERENCE_METERS;
+        double distanceMeters = rotations * wheelCircumferenceMeters;
         return new SwerveModulePosition(distanceMeters, getMeasuredSteerAngle());
     }
 

@@ -7,9 +7,11 @@ import first.team1512.robot.util.AllianceUtil;
 import static org.wpilib.units.Units.MetersPerSecondPerSecond;
 
 import org.wpilib.command2.SubsystemBase;
+import org.wpilib.driverstation.RobotState;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModulePosition;
@@ -38,18 +40,20 @@ public class Drivetrain extends SubsystemBase {
     private final SwerveDriveKinematics kinematics;
     private final SwerveDrivePoseEstimator odometry;
 
+    private static final DrivePreferences drivePreferences = new DrivePreferences();
+
     private static final DriveFeedforwards ZERO_FF = DriveFeedforwards.zeros(4);
 
     public Drivetrain() {
         modules = new SwerveModule[4];
         modules[DriveConstants.ModuleLocation.FRONT_LEFT.ordinal()]
-            = new SwerveModule(Ports.CanId.FL_STEER.id, Ports.CanId.FL_DRIVE.id, Ports.CanId.FL_ENCODER.id, DriveConstants.Module.FRONT_LEFT);
+            = new SwerveModule(Ports.CanId.FL_STEER.id, Ports.CanId.FL_DRIVE.id, Ports.CanId.FL_ENCODER.id, DriveConstants.Module.FRONT_LEFT, drivePreferences.getWheelCircumferenceMeters());
         modules[DriveConstants.ModuleLocation.FRONT_RIGHT.ordinal()]
-            = new SwerveModule(Ports.CanId.FR_STEER.id, Ports.CanId.FR_DRIVE.id, Ports.CanId.FR_ENCODER.id, DriveConstants.Module.FRONT_RIGHT);
+            = new SwerveModule(Ports.CanId.FR_STEER.id, Ports.CanId.FR_DRIVE.id, Ports.CanId.FR_ENCODER.id, DriveConstants.Module.FRONT_RIGHT, drivePreferences.getWheelCircumferenceMeters());
         modules[DriveConstants.ModuleLocation.BACK_LEFT.ordinal()]
-            = new SwerveModule(Ports.CanId.BL_STEER.id, Ports.CanId.BL_DRIVE.id, Ports.CanId.BL_ENCODER.id, DriveConstants.Module.BACK_LEFT);
+            = new SwerveModule(Ports.CanId.BL_STEER.id, Ports.CanId.BL_DRIVE.id, Ports.CanId.BL_ENCODER.id, DriveConstants.Module.BACK_LEFT, drivePreferences.getWheelCircumferenceMeters());
         modules[DriveConstants.ModuleLocation.BACK_RIGHT.ordinal()]
-            = new SwerveModule(Ports.CanId.BR_STEER.id, Ports.CanId.BR_DRIVE.id, Ports.CanId.BR_ENCODER.id, DriveConstants.Module.BACK_RIGHT);
+            = new SwerveModule(Ports.CanId.BR_STEER.id, Ports.CanId.BR_DRIVE.id, Ports.CanId.BR_ENCODER.id, DriveConstants.Module.BACK_RIGHT, drivePreferences.getWheelCircumferenceMeters());
         gyro = new Pigeon2(Ports.CanId.PIGEON.id, new CANBus(Ports.CanId.PIGEON.port));
         
         setpointChassisVelocities = new ChassisVelocities();
@@ -90,6 +94,7 @@ public class Drivetrain extends SubsystemBase {
 
     @Override
     public void periodic() {
+        updatePreferences();
         updateOdometry();
         updateVelocities();
         runModulePeriodics();
@@ -132,6 +137,12 @@ public class Drivetrain extends SubsystemBase {
         return kinematics.toChassisVelocities(moduleVelocities);
     }
 
+    public Translation2d getFieldRelativeVelocity() {
+        ChassisVelocities robotVelocities = getRobotRelativeMeasuredVelocities();
+        return new Translation2d(robotVelocities.vx, robotVelocities.vy)
+            .rotateBy(getHeading());
+    }
+
     private Rotation2d getGyroHeading() {
         return gyro.getRotation2d();
     }
@@ -148,4 +159,12 @@ public class Drivetrain extends SubsystemBase {
     public Pose2d getPose() { return odometry.getEstimatedPosition(); }
 
     public void resetPose(Pose2d pose) { odometry.resetPose(pose); }
+
+    private void updatePreferences() {
+        if (RobotState.isDisabled() && getFieldRelativeVelocity().getNorm() < 0.1) { // only when its stopped and disabled.
+            for (int i = 0;i < 4; ++i) {
+                modules[i].setWheelCircumferenceMeters(drivePreferences.getWheelCircumferenceMeters());
+            }
+        } 
+    }
 }
