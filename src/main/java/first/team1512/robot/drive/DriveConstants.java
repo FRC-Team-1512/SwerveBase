@@ -36,16 +36,16 @@ public class DriveConstants {
         public static final double LR_LENGTH = 0.66675; // 26.25 inches
 
         public static final SwerveModule.ModuleConfiguration FRONT_LEFT = new SwerveModule.ModuleConfiguration(
-            "FrontLeft", ModuleLocation.FRONT_LEFT, new Translation2d(FB_LENGTH/2.0, LR_LENGTH/2.0), Rotation2d.fromDegrees(0.0), new CANBus(Ports.CanId.FL_STEER.port)
+            "FrontLeft", ModuleLocation.FRONT_LEFT, new Translation2d(FB_LENGTH/2.0, LR_LENGTH/2.0), Rotation2d.fromDegrees(0.0955), new CANBus(Ports.CanId.FL_STEER.port)
         );
         public static final SwerveModule.ModuleConfiguration FRONT_RIGHT = new SwerveModule.ModuleConfiguration(
-            "FrontRight", ModuleLocation.FRONT_RIGHT, new Translation2d(FB_LENGTH/2.0, -LR_LENGTH/2.0), Rotation2d.fromDegrees(0.0), new CANBus(Ports.CanId.FR_STEER.port)
+            "FrontRight", ModuleLocation.FRONT_RIGHT, new Translation2d(FB_LENGTH/2.0, -LR_LENGTH/2.0), Rotation2d.fromDegrees(0.2302), new CANBus(Ports.CanId.FR_STEER.port)
         );
         public static final SwerveModule.ModuleConfiguration BACK_LEFT = new SwerveModule.ModuleConfiguration(
-            "BackLeft", ModuleLocation.BACK_LEFT, new Translation2d(-FB_LENGTH/2.0, LR_LENGTH/2.0), Rotation2d.fromDegrees(0.0), new CANBus(Ports.CanId.BL_STEER.port)
+            "BackLeft", ModuleLocation.BACK_LEFT, new Translation2d(-FB_LENGTH/2.0, LR_LENGTH/2.0), Rotation2d.fromDegrees(-0.1323), new CANBus(Ports.CanId.BL_STEER.port)
         );
         public static final SwerveModule.ModuleConfiguration BACK_RIGHT = new SwerveModule.ModuleConfiguration(
-            "BackRight", ModuleLocation.BACK_RIGHT, new Translation2d(-FB_LENGTH/2.0, -LR_LENGTH/2.0), Rotation2d.fromDegrees(0.0), new CANBus(Ports.CanId.BR_STEER.port)
+            "BackRight", ModuleLocation.BACK_RIGHT, new Translation2d(-FB_LENGTH/2.0, -LR_LENGTH/2.0), Rotation2d.fromDegrees(-0.0169), new CANBus(Ports.CanId.BR_STEER.port)
         );
     }
 
