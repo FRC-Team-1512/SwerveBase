@@ -11,6 +11,7 @@ import org.wpilib.command2.button.CommandXboxController;
 import first.team1512.robot.drive.DriveCommands;
 import first.team1512.robot.drive.DriveTeleop;
 import first.team1512.robot.drive.Drivetrain;
+import first.team1512.robot.util.BuildInfo;
 
 public class RobotContainer {
 
@@ -21,6 +22,8 @@ public class RobotContainer {
 
 
   public RobotContainer() {
+    BuildInfo.log();
+
     drivetrain = new Drivetrain();
     driveCommands = new DriveCommands(drivetrain);
     configureBindings();
