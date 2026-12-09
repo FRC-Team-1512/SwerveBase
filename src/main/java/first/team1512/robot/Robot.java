@@ -6,7 +6,11 @@ package first.team1512.robot;
 
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
+import org.wpilib.driverstation.DriverStation;
 import org.wpilib.framework.TimedRobot;
+import org.wpilib.system.DataLogManager;
+
+import first.team1512.robot.util.BuildInfo;
 
 public class Robot extends TimedRobot {
   private Command autonomousCommand;
@@ -14,6 +18,12 @@ public class Robot extends TimedRobot {
   private final RobotContainer robotContainer;
 
   public Robot() {
+    
+    // initiate logging
+    DataLogManager.start();
+    DriverStation.startDataLog(DataLogManager.getLog());
+    BuildInfo.log();
+
     robotContainer = new RobotContainer();
   }
 
