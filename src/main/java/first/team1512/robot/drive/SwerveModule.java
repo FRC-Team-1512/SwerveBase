@@ -7,8 +7,8 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.MotionMagicExpoVoltage;
-// import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
-import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
+// import com.ctre.phoenix6.controls.VelocityVoltage;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.MotionMagicConfigs;
@@ -30,7 +30,7 @@ public class SwerveModule {
     private final SwerveModuleVelocity setpointVelocity;
 
     private final MotionMagicExpoVoltage steerRequest;
-    private final VelocityVoltage driveRequest; // switch to VelocityTorqueCurrentFOC after checking that it works.
+    private final VelocityTorqueCurrentFOC driveRequest; // switch to VelocityTorqueCurrentFOC after checking that it works.
 
     private double wheelCircumferenceMeters;
 
@@ -46,7 +46,7 @@ public class SwerveModule {
         setpointVelocity = new SwerveModuleVelocity();
 
         steerRequest = new MotionMagicExpoVoltage(0);
-        driveRequest = new VelocityVoltage(0);
+        driveRequest = new VelocityTorqueCurrentFOC(0);
 
         this.wheelCircumferenceMeters = wheelCircumferenceMeters;
     }

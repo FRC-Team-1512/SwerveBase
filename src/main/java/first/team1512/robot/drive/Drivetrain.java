@@ -131,6 +131,10 @@ public class Drivetrain extends SubsystemBase {
         setRobotRelativeVelocities(fieldRelativeVelocities.toRobotRelative(getHeading()));
     }
 
+    void zeroIMU() {
+        resetPose(new Pose2d(getPose().getTranslation(), new Rotation2d(0.0)));
+    }
+
     public ChassisVelocities getRobotRelativeMeasuredVelocities() {
         SwerveModuleVelocity[] moduleVelocities = new SwerveModuleVelocity[modules.length];
         for (SwerveModule module : modules) { moduleVelocities[module.getIndex()] = module.getMeasuredVelocity(); }

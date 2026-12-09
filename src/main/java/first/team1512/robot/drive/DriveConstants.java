@@ -30,6 +30,8 @@ public class DriveConstants {
 
         public static final int DRIVE_SUPPLY_CURRENT_LIMIT = 60;
         public static final int DRIVE_STATOR_CURRENT_LIMIT = 100;
+        public static final int DRIVE_PEAK_CURRENT_FORWARD = 80;
+        public static final int DRIVE_PEAK_CURRENT_REVERSE = 80;
         public static final NeutralModeValue DRIVE_NEUTRAL_MODE = NeutralModeValue.Brake;
 
         public static final double FB_LENGTH = 0.66675; // 26.25 inches
@@ -65,12 +67,12 @@ public class DriveConstants {
         public static final double STEER_MM_EXPO_KV = 3.1;
         public static final double STEER_MM_EXPO_KA = 0.1;
 
-        public static final double DRIVE_KS = 0.1;
-        public static final double DRIVE_KV = 0.75;
+        public static final double DRIVE_KS = 2.5;
+        public static final double DRIVE_KV = 0.0;
         public static final double DRIVE_KA = 0.0;
-        public static final double DRIVE_KP = 0.4;
+        public static final double DRIVE_KP = 30.0;
         public static final double DRIVE_KI = 0.0;
-        public static final double DRIVE_KD = 0.07;
+        public static final double DRIVE_KD = 0.0;
 
         public static final double AUTO_TRANSLATION_KP = 0.5;
         public static final double AUTO_TRANSLATION_KI = 0.0;
