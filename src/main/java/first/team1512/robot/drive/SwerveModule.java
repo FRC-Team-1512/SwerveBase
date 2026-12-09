@@ -17,6 +17,7 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.SwerveModuleAcceleration;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.telemetry.Telemetry;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 
 public class SwerveModule {
@@ -122,6 +123,15 @@ public class SwerveModule {
 
         steerMotor.setControl(steerRequest.withPosition(optimizedRotation));
         driveMotor.setControl(driveRequest.withVelocity(optimizedVelocityRps).withAcceleration(wheelAccelRpsPerSec));
+
+        updateTelemetry();
+    }
+
+    public void updateTelemetry() {
+        Telemetry.log(config.moduleName() + "desired velocity", setpointVelocity.velocity);
+        Telemetry.log(config.moduleName() + "desired angle", setpointVelocity.angle.getDegrees());
+        Telemetry.log(config.moduleName() + "actual velocity", getMeasuredVelocity().velocity);
+        Telemetry.log(config.moduleName() + "actual angle", getMeasuredVelocity().angle.getDegrees());
     }
 
     public Rotation2d getMeasuredSteerAngle() {

@@ -18,6 +18,7 @@ import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.kinematics.SwerveModuleAcceleration;
 import org.wpilib.system.Timer;
+import org.wpilib.telemetry.Telemetry;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.hardware.Pigeon2;
@@ -98,6 +99,13 @@ public class Drivetrain extends SubsystemBase {
         updateOdometry();
         updateVelocities();
         runModulePeriodics();
+        updateTelemetry();
+    }
+
+    public void updateTelemetry() {
+        Telemetry.log("x", odometry.getEstimatedPosition().getX());
+        Telemetry.log("y", odometry.getEstimatedPosition().getY());
+        Telemetry.log("rot", odometry.getEstimatedPosition().getRotation().getDegrees());
     }
 
     private void runModulePeriodics() {
