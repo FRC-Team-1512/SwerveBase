@@ -54,7 +54,7 @@ public class DriveTeleop extends Command {
         //vy = _vyLimiter.calculate(vy);
         //rot = _rotLimiter.calculate(rot);
 
-        _drivetrain.setFieldRelativeVelocities(new ChassisVelocities(vx, vy, rot));
+        _drivetrain.driveManualField(new ChassisVelocities(vx, vy, rot));
 
         Telemetry.log("vx", vx);
         Telemetry.log("vy", vy);
