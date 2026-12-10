@@ -6,6 +6,7 @@ import first.team1512.robot.drive.StateRequest.AutomatedInput;
 import first.team1512.robot.drive.StateRequest.SysIdInput;
 import first.team1512.robot.drive.StateRequest.ManualInput;
 import first.team1512.robot.drive.StateRequest.ManualInputWithTarget;
+import first.team1512.robot.drive.StateRequest.Release;
 
 sealed interface DriveState {
     sealed interface VelocityControlled extends DriveState{}
@@ -21,6 +22,8 @@ sealed interface StateRequest {
     record ManualInputWithTarget(Rotation2d targetHeading) implements StateRequest{}
     record AutomatedInput() implements StateRequest{}
     record SysIdInput() implements StateRequest{}
+
+    record Release() implements StateRequest{}
 }
 
 public class DriveStateMachine {
@@ -38,11 +41,11 @@ public class DriveStateMachine {
         DriveState next = curr;
         switch(req) {
             case ManualInput(double omega, double measuredOmega, Rotation2d heading) -> {
-                if (omega > 0.1) {
+                if (Math.abs(omega) > 0.1) {
                     // has the intention to spin => no heading lock
                     next = new DriveState.Manual();
                 } else {
-                    if (measuredOmega < 0.1) {
+                    if (Math.abs(measuredOmega) < 0.1) {
                         // want to lock and yaw is already locked
                         if (curr instanceof DriveState.HeadingLock) next = curr;
                         else next = new DriveState.HeadingLock(heading);
@@ -65,6 +68,8 @@ public class DriveStateMachine {
             case AutomatedInput() -> { next = new DriveState.Automated(); }
             
             case SysIdInput() -> { next = new DriveState.SysId(); }
+
+            case Release() -> { next = new DriveState.Manual(); }
         };
         return next;
     }

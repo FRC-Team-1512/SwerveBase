@@ -85,7 +85,7 @@ public class Drivetrain extends SubsystemBase {
             this::getPose,
             this::resetPose,
             this::getRobotRelativeMeasuredVelocities,
-            (speeds, ff) -> setRobotRelativeVelocities(speeds, ff),
+            (speeds, ff) -> driveAutomatedRobot(speeds, ff),
             new PPHolonomicDriveController( new PIDConstants(DriveConstants.Tunable.AUTO_TRANSLATION_KP,
                                                             DriveConstants.Tunable.AUTO_TRANSLATION_KI,
                                                             DriveConstants.Tunable.AUTO_TRANSLATION_KD),
@@ -103,7 +103,7 @@ public class Drivetrain extends SubsystemBase {
 
     @Override
     public void periodic() {
-        currentState = stateMachine.getState();
+        updateState();
         updatePreferences();
         updateOdometry();
         updateVelocities();
@@ -115,16 +115,16 @@ public class Drivetrain extends SubsystemBase {
     }
 
     private void updateVelocities() {
+        ChassisVelocities headingAdjusted = new ChassisVelocities(setpointChassisVelocities.vx, setpointChassisVelocities.vy, setpointChassisVelocities.omega);
+
         if (!(currentState instanceof DriveState.VelocityControlled velocityState)) { return; }
         switch (velocityState) {
-            case DriveState.Automated(), DriveState.Manual() -> {
-                break; // don't need to modify anything
-            }
+            case DriveState.Automated(), DriveState.Manual() -> {}
             case DriveState.HeadingLock(Rotation2d target) -> {
-                setpointChassisVelocities.omega += calculateHeadingCorrectionOmega(target);
+                headingAdjusted.omega += calculateHeadingCorrectionOmega(target);
             }
         }
-        ChassisVelocities discretized = setpointChassisVelocities.discretize(Constants.LOOP_PERIOD);
+        ChassisVelocities discretized = headingAdjusted.discretize(Constants.LOOP_PERIOD);
         SwerveModuleVelocity setpointModuleVelocities[] = kinematics.toSwerveModuleVelocities(discretized);
         setModuleTargets(setpointModuleVelocities);
     }
@@ -146,34 +146,38 @@ public class Drivetrain extends SubsystemBase {
 
     private void setFieldRelativeVelocities(ChassisVelocities fieldRelativeVelocities) { setRobotRelativeVelocities(fieldRelativeVelocities.toRobotRelative(getHeading())); }
 
-    public void driveAutomatedField(ChassisVelocities v) {
+    void driveAutomatedField(ChassisVelocities v) {
         stateMachine.request(new StateRequest.AutomatedInput());
         setFieldRelativeVelocities(v);
     }
 
-    public void driveAutomatedRobot(ChassisVelocities v) {
+    void driveAutomatedRobot(ChassisVelocities v) {
         stateMachine.request(new StateRequest.AutomatedInput());
         setRobotRelativeVelocities(v);
     }
 
-    public void driveAutomatedRobot(ChassisVelocities v, DriveFeedforwards ff) {
+    void driveAutomatedRobot(ChassisVelocities v, DriveFeedforwards ff) {
         stateMachine.request(new StateRequest.AutomatedInput());
         setRobotRelativeVelocities(v, ff);
     }
 
-    public void driveManualField(ChassisVelocities v) {
+    void driveManualField(ChassisVelocities v) {
         stateMachine.request(new StateRequest.ManualInput(v.omega, getRobotRelativeMeasuredVelocities().omega, getHeading()));
         setFieldRelativeVelocities(v);
     }
 
-    public void driveManualRobot(ChassisVelocities v) {
+    void driveManualRobot(ChassisVelocities v) {
         stateMachine.request(new StateRequest.ManualInput(v.omega, getRobotRelativeMeasuredVelocities().omega, getHeading()));
         setRobotRelativeVelocities(v);
     }
 
+    void snapHeading(Rotation2d target) {
+        stateMachine.request(new StateRequest.ManualInputWithTarget(target));
+    }
+
     void zeroIMU() {
         // to prevent from locking to previous values.
-        stateMachine.request(new StateRequest.ManualInput(setpointChassisVelocities.omega, getRobotRelativeMeasuredVelocities().omega, getHeading()));
+        stateMachine.request(new StateRequest.Release());
         resetPose(new Pose2d(getPose().getTranslation(), new Rotation2d(0.0)));
     }
 
@@ -204,7 +208,7 @@ public class Drivetrain extends SubsystemBase {
 
     public Pose2d getPose() { return odometry.getEstimatedPosition(); }
 
-    public void resetPose(Pose2d pose) { odometry.resetPose(pose); }
+    void resetPose(Pose2d pose) { odometry.resetPose(pose); }
 
     private void updatePreferences() {
         if (RobotState.isDisabled() && getFieldRelativeVelocity().getNorm() < 0.1) { // only when its stopped and disabled.
@@ -212,6 +216,11 @@ public class Drivetrain extends SubsystemBase {
                 modules[i].setWheelCircumferenceMeters(drivePreferences.getWheelCircumferenceMeters());
             }
         }
+    }
+
+    private void updateState() {
+        if (RobotState.isDisabled()) { stateMachine.request(new StateRequest.Release()); }
+        currentState = stateMachine.getState();
     }
 
     private double calculateHeadingCorrectionOmega(Rotation2d target) {
