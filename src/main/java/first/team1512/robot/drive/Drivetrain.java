@@ -8,6 +8,7 @@ import static org.wpilib.units.Units.MetersPerSecondPerSecond;
 
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.driverstation.RobotState;
+import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -40,6 +41,8 @@ public class Drivetrain extends SubsystemBase {
     private final SwerveDriveKinematics kinematics;
     private final SwerveDrivePoseEstimator odometry;
 
+    private final PIDController headingController;
+
     private static final DrivePreferences drivePreferences = new DrivePreferences();
 
     private static final DriveFeedforwards ZERO_FF = DriveFeedforwards.zeros(4);
@@ -71,6 +74,11 @@ public class Drivetrain extends SubsystemBase {
 
         odometry = new SwerveDrivePoseEstimator(kinematics, getGyroHeading(), measuredModulePositions, Pose2d.ZERO);
 
+        headingController = new PIDController(DriveConstants.Tunable.HEADING_KP,
+                                            DriveConstants.Tunable.HEADING_KI,
+                                            DriveConstants.Tunable.HEADING_KD);
+        headingController.enableContinuousInput(-Math.PI, Math.PI);
+
         RobotConfig config = null;
         try { config = RobotConfig.fromGUISettings(); } catch (Exception e) { e.printStackTrace(); }
         AutoBuilder.configure(
@@ -79,15 +87,16 @@ public class Drivetrain extends SubsystemBase {
             this::getRobotRelativeMeasuredVelocities,
             (speeds, ff) -> setRobotRelativeVelocities(speeds, ff),
             new PPHolonomicDriveController( new PIDConstants(DriveConstants.Tunable.AUTO_TRANSLATION_KP,
-                                DriveConstants.Tunable.AUTO_TRANSLATION_KI,
-                                DriveConstants.Tunable.AUTO_TRANSLATION_KD),
-                            new PIDConstants(DriveConstants.Tunable.AUTO_ROTATION_KP,
-                                DriveConstants.Tunable.AUTO_ROTATION_KI,
-                                DriveConstants.Tunable.AUTO_ROTATION_KD)
+                                                            DriveConstants.Tunable.AUTO_TRANSLATION_KI,
+                                                            DriveConstants.Tunable.AUTO_TRANSLATION_KD),
+                                            new PIDConstants(DriveConstants.Tunable.AUTO_ROTATION_KP,
+                                                            DriveConstants.Tunable.AUTO_ROTATION_KI,
+                                                            DriveConstants.Tunable.AUTO_ROTATION_KD)
             ),
             config,
             AllianceUtil::isRed,
             this);
+        
         PathPlannerLogging.setLogActivePathCallback((poses) -> {}); // TODO: implement publish active path.
         PathPlannerLogging.setLogTargetPoseCallback((pose) -> {}); // TODO: implement publish target pose 
     }
