@@ -2,14 +2,13 @@ package first.team1512.robot.drive;
 
 import first.team1512.robot.Constants;
 import first.team1512.robot.Ports;
-import first.team1512.robot.drive.DriveState.VelocityControlled;
 import first.team1512.robot.util.AllianceUtil;
+import first.team1512.robot.util.SqrtController;
 
 import static org.wpilib.units.Units.MetersPerSecondPerSecond;
 
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.driverstation.RobotState;
-import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -18,7 +17,6 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
-import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.kinematics.SwerveModuleAcceleration;
 import org.wpilib.system.Timer;
 import org.wpilib.telemetry.Telemetry;
@@ -46,6 +44,8 @@ public class Drivetrain extends SubsystemBase {
 
     private final SwerveDriveKinematics kinematics;
     private final SwerveDrivePoseEstimator odometry;
+
+    private final SqrtController headingController;
 
     private static final DrivePreferences drivePreferences = new DrivePreferences();
 
@@ -80,6 +80,11 @@ public class Drivetrain extends SubsystemBase {
         );
 
         odometry = new SwerveDrivePoseEstimator(kinematics, getGyroHeading(), measuredModulePositions, Pose2d.ZERO);
+
+        headingController = new SqrtController(DriveConstants.Tunable.HEADING_MAX_DECEL_RAD_PER_SEC_SQ, DriveConstants.Tunable.HEADING_MAX_SPEED_RAD_PER_SEC, DriveConstants.Tunable.HEADING_KP)
+            .withErrorDeadband(Math.toRadians(1.0))
+            .withSmoothingFactorP(8)
+            .withaccelLeadTime(0.05);
 
         RobotConfig config = null;
         try { config = RobotConfig.fromGUISettings(); } catch (Exception e) { e.printStackTrace(); }
@@ -123,7 +128,7 @@ public class Drivetrain extends SubsystemBase {
         switch (velocityState) {
             case DriveState.Automated(), DriveState.Manual() -> {}
             case DriveState.HeadingLock(Rotation2d target) -> {
-                headingAdjusted.omega += calculateHeadingCorrectionOmega(target);
+                headingAdjusted.omega += headingController.calculateRotation(getHeading().getRadians(), target.getRadians(), getGyroYawOmega());
             }
         }
         ChassisVelocities discretized = headingAdjusted.discretize(Constants.LOOP_PERIOD);
@@ -230,16 +235,4 @@ public class Drivetrain extends SubsystemBase {
         Telemetry.log("Drive/State", currentState.toString());
     }
 
-    private double calculateHeadingCorrectionOmega(Rotation2d target) {
-        double err = target.minus(getHeading()).getRadians();
-        //err = Math.signum(err) * MathUtil.applyDeadband(Math.abs(err), Math.toRadians(1.0), Math.PI);
-        if(err < 0.1) { return 0.0; }
-        double w1 = DriveConstants.Tunable.HEADING_MAX_SPEED_RAD_PER_SEC;
-        double w2 = Math.sqrt(2 * DriveConstants.Tunable.HEADING_MAX_DECEL_RAD_PER_SEC_SQ * Math.abs(err));
-        double w3 = Math.abs(DriveConstants.Tunable.HEADING_KP * err);
-        double w = Math.signum(err) * Math.min(w1, Math.min(w2, w3));
-        w -= DriveConstants.Tunable.HEADING_KD  * getGyroYawOmega(); // D for derivative :)
-        //return Math.signum(w) * MathUtil.applyDeadband(Math.abs(w), Math.toRadians(1.0));
-        return w;
-    }
 }
