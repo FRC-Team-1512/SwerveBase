@@ -18,8 +18,10 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.kinematics.SwerveModuleAcceleration;
 import org.wpilib.system.Timer;
+import org.wpilib.telemetry.Telemetry;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.hardware.Pigeon2;
@@ -197,6 +199,10 @@ public class Drivetrain extends SubsystemBase {
         return gyro.getRotation2d();
     }
 
+    private double getGyroYawOmega() {
+        return Math.toRadians(gyro.getAngularVelocityZWorld().getValueAsDouble());
+    }
+
     public Rotation2d getHeading() {
         return odometry.getEstimatedPosition().getRotation();
     }
@@ -221,14 +227,19 @@ public class Drivetrain extends SubsystemBase {
     private void updateState() {
         if (RobotState.isDisabled()) { stateMachine.request(new StateRequest.Release()); }
         currentState = stateMachine.getState();
+        Telemetry.log("Drive/State", currentState.toString());
     }
 
     private double calculateHeadingCorrectionOmega(Rotation2d target) {
         double err = target.minus(getHeading()).getRadians();
+        //err = Math.signum(err) * MathUtil.applyDeadband(Math.abs(err), Math.toRadians(1.0), Math.PI);
+        if(err < 0.1) { return 0.0; }
         double w1 = DriveConstants.Tunable.HEADING_MAX_SPEED_RAD_PER_SEC;
         double w2 = Math.sqrt(2 * DriveConstants.Tunable.HEADING_MAX_DECEL_RAD_PER_SEC_SQ * Math.abs(err));
         double w3 = Math.abs(DriveConstants.Tunable.HEADING_KP * err);
         double w = Math.signum(err) * Math.min(w1, Math.min(w2, w3));
-        return w - DriveConstants.Tunable.HEADING_KD  * getRobotRelativeMeasuredVelocities().omega; // D for derivative :)
+        w -= DriveConstants.Tunable.HEADING_KD  * getGyroYawOmega(); // D for derivative :)
+        //return Math.signum(w) * MathUtil.applyDeadband(Math.abs(w), Math.toRadians(1.0));
+        return w;
     }
 }
