@@ -74,6 +74,11 @@ public class DriveConstants {
         public static final double DRIVE_KI = 0.0;
         public static final double DRIVE_KD = 0.0;
 
+        public static final double HEADING_KP = 6.7;
+        public static final double HEADING_KD = 0.0;
+        public static final double HEADING_MAX_SPEED_RAD_PER_SEC = 6.0;
+        public static final double HEADING_MAX_DECEL_RAD_PER_SEC_SQ = 15.0;
+
         public static final double AUTO_TRANSLATION_KP = 0.5;
         public static final double AUTO_TRANSLATION_KI = 0.0;
         public static final double AUTO_TRANSLATION_KD = 0.0;
