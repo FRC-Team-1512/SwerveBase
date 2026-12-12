@@ -1,13 +1,28 @@
 package first.team1512.robot.drive;
 
 import org.wpilib.command2.Command;
+import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+
+import first.team1512.robot.util.SqrtController;
 
 public class DriveCommands {
-    Drivetrain drivetrain;
+    private final Drivetrain drivetrain;
+    private final SqrtController translationController;
+    private final SqrtController rotationController;
 
     public DriveCommands(Drivetrain drivetrain) {
         this.drivetrain = drivetrain;
+        translationController = new SqrtController(8.0, 4.0, 5.0)
+            .withSmoothingFactorP(6)
+            .withErrorDeadband(0.01)
+            .withToleranceRange(0.02);
+        rotationController = new SqrtController(DriveConstants.Tunable.HEADING_MAX_DECEL_RAD_PER_SEC_SQ, DriveConstants.Tunable.HEADING_MAX_SPEED_RAD_PER_SEC, DriveConstants.Tunable.HEADING_KP)
+            .withSmoothingFactorP(8)
+            .withErrorDeadband(Math.toRadians(1.0))
+            .withToleranceRange(Math.toRadians(1.5));
     }
 
     public Command zeroIMU() {
@@ -20,5 +35,31 @@ public class DriveCommands {
         return drivetrain.runOnce(() -> {
             drivetrain.snapHeading(target);
         });
+    }
+
+    public Command resetPose(Pose2d newPose) {
+        return drivetrain.runOnce(() -> {
+            drivetrain.resetPose(newPose);
+        });
+    }
+
+    public Command goToPose(Pose2d targetPose) {
+        return drivetrain.run(() -> {
+            Pose2d curr = drivetrain.getPose();
+            Translation2d direction = targetPose.getTranslation().minus(curr.getTranslation());
+            double translationErr = direction.getNorm();
+            double vTowardsTarget = direction.getAngle().map(a -> drivetrain.getFieldRelativeVelocity().dot(new Translation2d(1.0, a))).orElse(0.0);
+            double translationCorrection = translationController.calculateLinear(0.0, translationErr, vTowardsTarget);
+            double rotationCorrection = rotationController.calculateRotation(curr.getRotation().getRadians(), targetPose.getRotation().getRadians());
+            Translation2d setpointVel = direction.getAngle().map(a -> new Translation2d(translationCorrection, a)).orElse(Translation2d.ZERO);
+            drivetrain.driveAutomatedField(new ChassisVelocities(setpointVel.getX(), setpointVel.getY(), rotationCorrection));
+        })
+        .until(() -> {
+            Pose2d curr = drivetrain.getPose();
+            Translation2d direction = targetPose.getTranslation().minus(curr.getTranslation());
+            double translationErr = direction.getNorm();
+            return translationController.atGoalLinear(translationErr, 0.0) && rotationController.atGoalRotation(curr.getRotation().getRadians(), targetPose.getRotation().getRadians());
+        })
+        .finallyDo(() -> drivetrain.driveAutomatedRobot(new ChassisVelocities()));
     }
 }
