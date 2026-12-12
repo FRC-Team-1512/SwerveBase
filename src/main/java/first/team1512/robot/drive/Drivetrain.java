@@ -18,8 +18,13 @@ import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.kinematics.SwerveModuleAcceleration;
 import org.wpilib.system.Timer;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.AngularVelocity;
 
+import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
+import com.ctre.phoenix6.StatusSignal;
+import com.ctre.phoenix6.hardware.ParentDevice;
 import com.ctre.phoenix6.hardware.Pigeon2;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
@@ -31,6 +36,8 @@ import com.pathplanner.lib.auto.AutoBuilder;
 public class Drivetrain extends SubsystemBase {
     private final SwerveModule[] modules;
     private final Pigeon2 gyro;
+    
+    private final GyroSignals gyroSignals;
 
     private ChassisVelocities setpointChassisVelocities;
     private DriveFeedforwards driveFeedforwards;
@@ -55,7 +62,10 @@ public class Drivetrain extends SubsystemBase {
         modules[DriveConstants.ModuleLocation.BACK_RIGHT.ordinal()]
             = new SwerveModule(Ports.CanId.BR_STEER.id, Ports.CanId.BR_DRIVE.id, Ports.CanId.BR_ENCODER.id, DriveConstants.Module.BACK_RIGHT, drivePreferences.getWheelCircumferenceMeters());
         gyro = new Pigeon2(Ports.CanId.PIGEON.id, new CANBus(Ports.CanId.PIGEON.port));
-        
+
+        gyroSignals = new GyroSignals(gyro.getYaw(), gyro.getAngularVelocityZWorld());
+        configureSignals();
+
         setpointChassisVelocities = new ChassisVelocities();
         driveFeedforwards = ZERO_FF;
 
@@ -94,14 +104,25 @@ public class Drivetrain extends SubsystemBase {
 
     @Override
     public void periodic() {
+        updateSignals();
         updatePreferences();
         updateOdometry();
         updateVelocities();
         runModulePeriodics();
     }
 
+    private void configureSignals() {
+        BaseStatusSignal.setUpdateFrequencyForAll(DriveConstants.ODOMETRY_FREQUENCY, gyroSignals.all());
+        ParentDevice.optimizeBusUtilizationForAll(gyro);
+    }
+
     private void runModulePeriodics() {
         for (int i = 0; i < 4; ++i) { modules[i].periodic(); }
+    }
+
+    private void updateSignals() {
+        for (int i = 0; i < 4; ++i) { modules[i].updateSignals(); }
+        StatusSignal.refreshAll(gyroSignals.all());
     }
 
     private void updateVelocities() {
@@ -148,7 +169,8 @@ public class Drivetrain extends SubsystemBase {
     }
 
     private Rotation2d getGyroHeading() {
-        return gyro.getRotation2d();
+        double yawDeg = gyroSignals.yaw().getValueAsDouble();
+        return Rotation2d.fromDegrees(yawDeg);
     }
 
     public Rotation2d getHeading() {
@@ -171,4 +193,12 @@ public class Drivetrain extends SubsystemBase {
             }
         } 
     }
+
+    record GyroSignals (
+        StatusSignal<Angle> yaw,
+        StatusSignal<AngularVelocity> yawRate) {
+            BaseStatusSignal[] all() {
+                return new BaseStatusSignal[] { yaw, yawRate };
+            }
+        }
 }

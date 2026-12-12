@@ -2,13 +2,16 @@ package first.team1512.robot.drive;
 
 import first.team1512.robot.util.ApplyConfig;
 
+import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
+import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.MotionMagicExpoVoltage;
 import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.hardware.CANcoder;
+import com.ctre.phoenix6.hardware.ParentDevice;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.MotionMagicConfigs;
 import com.ctre.phoenix6.configs.Slot0Configs;
@@ -17,6 +20,8 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.SwerveModuleAcceleration;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 
 public class SwerveModule {
@@ -24,6 +29,7 @@ public class SwerveModule {
     private final TalonFX driveMotor;
     private final CANcoder steerEncoder;
     private final ModuleConfiguration config;
+    private final OdometrySignals odometrySignals;
     
     private final SwerveModuleAcceleration setpointAcceleration;
     private final SwerveModuleVelocity setpointVelocity;
@@ -38,6 +44,7 @@ public class SwerveModule {
         this.driveMotor = new TalonFX(driveCanId, config.canBus());
         this.steerEncoder = new CANcoder(encoderCanId, config.canBus());
         this.config = config;
+        this.odometrySignals = new OdometrySignals(null, null, null, null);
 
         configure();
 
@@ -96,6 +103,20 @@ public class SwerveModule {
         driveConfig.CurrentLimits.StatorCurrentLimit = DriveConstants.Module.DRIVE_STATOR_CURRENT_LIMIT;
         driveConfig.MotorOutput.NeutralMode = DriveConstants.Module.DRIVE_NEUTRAL_MODE;
         ApplyConfig.withRetry(config.moduleName() + " Drive", () -> driveMotor.getConfigurator().apply(driveConfig));
+
+        BaseStatusSignal.setUpdateFrequencyForAll(DriveConstants.ODOMETRY_FREQUENCY, odometrySignals.all());
+        BaseStatusSignal.setUpdateFrequencyForAll(DriveConstants.SYSID_SIGNAL_FREQUENCY, 
+            steerMotor.getTorqueCurrent(), steerMotor.getMotorVoltage(),
+            driveMotor.getTorqueCurrent(), driveMotor.getMotorVoltage()
+        );
+        BaseStatusSignal.setUpdateFrequencyForAll(DriveConstants.SYSID_SIGNAL_FREQUENCY, 
+            steerEncoder.getPosition(), steerEncoder.getVelocity()
+        ); // just in case. same rate with sysid, which is adequate.
+        ParentDevice.optimizeBusUtilizationForAll(steerMotor, driveMotor, steerEncoder);
+    }
+
+    void updateSignals() {
+        StatusSignal.refreshAll(odometrySignals.all());
     }
 
     public void setVelocity(SwerveModuleVelocity velocity) {
@@ -111,7 +132,7 @@ public class SwerveModule {
 
     public void setWheelCircumferenceMeters(double wheelCircumferenceMeters) { this.wheelCircumferenceMeters = wheelCircumferenceMeters; }
 
-    public void periodic() {
+    void periodic() {
         SwerveModuleVelocity optimized = setpointVelocity.optimize(getMeasuredSteerAngle());
         double optimizedRotation = optimized.angle.getRotations();
         double optimizedVelocity = optimized.velocity;
@@ -125,11 +146,11 @@ public class SwerveModule {
     }
 
     public Rotation2d getMeasuredSteerAngle() {
-        return Rotation2d.fromRotations(steerEncoder.getAbsolutePosition().getValueAsDouble());
+        return Rotation2d.fromRotations(odometrySignals.steerPos().getValueAsDouble());
     }
 
     public SwerveModuleVelocity getMeasuredVelocity() {
-        double metersPerSecond = driveMotor.getVelocity().getValueAsDouble() * wheelCircumferenceMeters;
+        double metersPerSecond = odometrySignals.driveVel.getValueAsDouble() * wheelCircumferenceMeters;
         return new SwerveModuleVelocity(metersPerSecond, getMeasuredSteerAngle());
     }
 
@@ -161,4 +182,14 @@ public class SwerveModule {
         Translation2d position, 
         Rotation2d encoderOffset, 
         CANBus canBus) {}
+
+    record OdometrySignals(
+        StatusSignal<Angle> steerPos,
+        StatusSignal<AngularVelocity> steerVel,
+        StatusSignal<Angle> drivePos,
+        StatusSignal<AngularVelocity> driveVel) {
+            BaseStatusSignal[] all() {
+                return new BaseStatusSignal[] { steerPos, steerVel, drivePos, driveVel };
+            }
+        }
 }

@@ -16,6 +16,8 @@ public class DriveConstants {
         FRONT_LEFT, FRONT_RIGHT, BACK_LEFT, BACK_RIGHT
     }
 
+    public static final int ODOMETRY_FREQUENCY = 250; // Hz
+    public static final int SYSID_SIGNAL_FREQUENCY = 100; // Hz, signals only used for sysId
     
     public static final class Module {
         public static final double STEER_SENSOR_TO_MECHANISM_RATIO = 1.0/1.0;
