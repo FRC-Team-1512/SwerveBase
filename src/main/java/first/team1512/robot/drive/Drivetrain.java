@@ -19,6 +19,9 @@ import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.kinematics.SwerveModuleAcceleration;
 import org.wpilib.system.Timer;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.AngularVelocity;
 
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
@@ -35,6 +38,11 @@ import com.pathplanner.lib.auto.AutoBuilder;
 public class Drivetrain extends SubsystemBase {
     private final SwerveModule[] modules;
     private final Pigeon2 gyro;
+
+    private final GyroSignals gyroSignals;
+
+    private final DriveStateMachine stateMachine;
+    private DriveState currentState;
 
     private ChassisVelocities setpointChassisVelocities;
     private DriveFeedforwards driveFeedforwards;
@@ -62,6 +70,12 @@ public class Drivetrain extends SubsystemBase {
             = new SwerveModule(Ports.CanId.BR_STEER.id, Ports.CanId.BR_DRIVE.id, Ports.CanId.BR_ENCODER.id, DriveConstants.Module.BACK_RIGHT, drivePreferences.getWheelCircumferenceMeters());
         gyro = new Pigeon2(Ports.CanId.PIGEON.id, new CANBus(Ports.CanId.PIGEON.port));
         
+        gyroSignals = new GyroSignals(gyro.getYaw(), gyro.getAngularVelocityZWorld());
+        configureSignals();
+
+        stateMachine = new DriveStateMachine();
+        currentState = stateMachine.getState();
+
         setpointChassisVelocities = new ChassisVelocities();
         driveFeedforwards = ZERO_FF;
 
@@ -213,7 +227,7 @@ public class Drivetrain extends SubsystemBase {
     }
 
     private double getGyroYawOmega() {
-        return Rotation2d.fromDegrees(gyroSignals.yawRate().getValueAsDouble());
+        return Math.toRadians(gyroSignals.yawRate().getValueAsDouble());
     }
 
     public Rotation2d getHeading() {
@@ -237,6 +251,12 @@ public class Drivetrain extends SubsystemBase {
         } 
     }
 
+    private void updateState() {
+        if (RobotState.isDisabled()) { stateMachine.request(new StateRequest.Release()); }
+        currentState = stateMachine.getState();
+        Telemetry.log("Drive/State", currentState.toString());
+    }
+
     record GyroSignals (
         StatusSignal<Angle> yaw,
         StatusSignal<AngularVelocity> yawRate) {
@@ -244,13 +264,4 @@ public class Drivetrain extends SubsystemBase {
                 return new BaseStatusSignal[] { yaw, yawRate };
             }
         }
-        }
-    }
-
-    private void updateState() {
-        if (RobotState.isDisabled()) { stateMachine.request(new StateRequest.Release()); }
-        currentState = stateMachine.getState();
-        Telemetry.log("Drive/State", currentState.toString());
-    }
-
 }
