@@ -105,3 +105,40 @@ jar {
 tasks.withType(JavaCompile) {
     options.compilerArgs.add '-XDstringConcat=inline'
 }
+
+
+// git logging stuff under here. generates buildconstants.java autonatically when built.
+
+def git = { List<String> args ->
+    providers.exec {
+        commandLine(['git'] + args)
+        ignoreExitValue = true
+    }.standardOutput.asText.map { it.trim() }
+}
+
+def buildConstantsDir = layout.buildDirectory.dir("generated/sources/buildconstants/java")
+
+tasks.register("generateBuildConstants") {
+    def sha    = git(['rev-parse', '--short', 'HEAD'])
+    def branch = git(['rev-parse', '--abbrev-ref', 'HEAD'])
+    def status = git(['status', '--porcelain'])
+    def outDir = buildConstantsDir
+    outputs.dir(outDir)
+    outputs.upToDateWhen { false }
+    doLast {
+        def f = outDir.get().file("first/team1512/BuildConstants.java").asFile
+        f.parentFile.mkdirs()
+        f.text = """package first.team1512;
+public final class BuildConstants {
+  private BuildConstants() {}
+  public static final String GIT_SHA = "${sha.get() ?: 'unknown'}";
+  public static final String GIT_BRANCH = "${branch.get() ?: 'unknown'}";
+  public static final boolean GIT_DIRTY = ${!status.get().isEmpty()};
+  public static final String BUILD_DATE = "${new Date().format('yyyy-MM-dd HH:mm:ss')}";
+}
+"""
+    }
+}
+
+sourceSets.main.java.srcDir(buildConstantsDir)
+tasks.named("compileJava") { dependsOn "generateBuildConstants" }

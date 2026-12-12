@@ -3,6 +3,7 @@ package first.team1512.robot.drive;
 import first.team1512.robot.Constants;
 import first.team1512.robot.Ports;
 import first.team1512.robot.util.AllianceUtil;
+import first.team1512.robot.util.SqrtController;
 
 import static org.wpilib.units.Units.MetersPerSecondPerSecond;
 
@@ -18,8 +19,6 @@ import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.kinematics.SwerveModuleAcceleration;
 import org.wpilib.system.Timer;
-import org.wpilib.units.measure.Angle;
-import org.wpilib.units.measure.AngularVelocity;
 
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
@@ -36,8 +35,6 @@ import com.pathplanner.lib.auto.AutoBuilder;
 public class Drivetrain extends SubsystemBase {
     private final SwerveModule[] modules;
     private final Pigeon2 gyro;
-    
-    private final GyroSignals gyroSignals;
 
     private ChassisVelocities setpointChassisVelocities;
     private DriveFeedforwards driveFeedforwards;
@@ -46,6 +43,8 @@ public class Drivetrain extends SubsystemBase {
 
     private final SwerveDriveKinematics kinematics;
     private final SwerveDrivePoseEstimator odometry;
+
+    private final SqrtController headingController;
 
     private static final DrivePreferences drivePreferences = new DrivePreferences();
 
@@ -62,10 +61,7 @@ public class Drivetrain extends SubsystemBase {
         modules[DriveConstants.ModuleLocation.BACK_RIGHT.ordinal()]
             = new SwerveModule(Ports.CanId.BR_STEER.id, Ports.CanId.BR_DRIVE.id, Ports.CanId.BR_ENCODER.id, DriveConstants.Module.BACK_RIGHT, drivePreferences.getWheelCircumferenceMeters());
         gyro = new Pigeon2(Ports.CanId.PIGEON.id, new CANBus(Ports.CanId.PIGEON.port));
-
-        gyroSignals = new GyroSignals(gyro.getYaw(), gyro.getAngularVelocityZWorld());
-        configureSignals();
-
+        
         setpointChassisVelocities = new ChassisVelocities();
         driveFeedforwards = ZERO_FF;
 
@@ -81,23 +77,29 @@ public class Drivetrain extends SubsystemBase {
 
         odometry = new SwerveDrivePoseEstimator(kinematics, getGyroHeading(), measuredModulePositions, Pose2d.ZERO);
 
+        headingController = new SqrtController(DriveConstants.Tunable.HEADING_MAX_DECEL_RAD_PER_SEC_SQ, DriveConstants.Tunable.HEADING_MAX_SPEED_RAD_PER_SEC, DriveConstants.Tunable.HEADING_KP)
+            .withErrorDeadband(Math.toRadians(1.0))
+            .withSmoothingFactorP(8)
+            .withaccelLeadTime(0.05);
+
         RobotConfig config = null;
         try { config = RobotConfig.fromGUISettings(); } catch (Exception e) { e.printStackTrace(); }
         AutoBuilder.configure(
             this::getPose,
             this::resetPose,
             this::getRobotRelativeMeasuredVelocities,
-            (speeds, ff) -> setRobotRelativeVelocities(speeds, ff),
+            (speeds, ff) -> driveAutomatedRobot(speeds, ff),
             new PPHolonomicDriveController( new PIDConstants(DriveConstants.Tunable.AUTO_TRANSLATION_KP,
-                                DriveConstants.Tunable.AUTO_TRANSLATION_KI,
-                                DriveConstants.Tunable.AUTO_TRANSLATION_KD),
-                            new PIDConstants(DriveConstants.Tunable.AUTO_ROTATION_KP,
-                                DriveConstants.Tunable.AUTO_ROTATION_KI,
-                                DriveConstants.Tunable.AUTO_ROTATION_KD)
+                                                            DriveConstants.Tunable.AUTO_TRANSLATION_KI,
+                                                            DriveConstants.Tunable.AUTO_TRANSLATION_KD),
+                                            new PIDConstants(DriveConstants.Tunable.AUTO_ROTATION_KP,
+                                                            DriveConstants.Tunable.AUTO_ROTATION_KI,
+                                                            DriveConstants.Tunable.AUTO_ROTATION_KD)
             ),
             config,
             AllianceUtil::isRed,
             this);
+        
         PathPlannerLogging.setLogActivePathCallback((poses) -> {}); // TODO: implement publish active path.
         PathPlannerLogging.setLogTargetPoseCallback((pose) -> {}); // TODO: implement publish target pose 
     }
@@ -105,6 +107,7 @@ public class Drivetrain extends SubsystemBase {
     @Override
     public void periodic() {
         updateSignals();
+        updateState();
         updatePreferences();
         updateOdometry();
         updateVelocities();
@@ -126,7 +129,16 @@ public class Drivetrain extends SubsystemBase {
     }
 
     private void updateVelocities() {
-        ChassisVelocities discretized = setpointChassisVelocities.discretize(Constants.LOOP_PERIOD);
+        ChassisVelocities headingAdjusted = new ChassisVelocities(setpointChassisVelocities.vx, setpointChassisVelocities.vy, setpointChassisVelocities.omega);
+
+        if (!(currentState instanceof DriveState.VelocityControlled velocityState)) { return; }
+        switch (velocityState) {
+            case DriveState.Automated(), DriveState.Manual() -> {}
+            case DriveState.HeadingLock(Rotation2d target) -> {
+                headingAdjusted.omega += headingController.calculateRotation(getHeading().getRadians(), target.getRadians(), getGyroYawOmega());
+            }
+        }
+        ChassisVelocities discretized = headingAdjusted.discretize(Constants.LOOP_PERIOD);
         SwerveModuleVelocity setpointModuleVelocities[] = kinematics.toSwerveModuleVelocities(discretized);
         setModuleTargets(setpointModuleVelocities);
     }
@@ -139,20 +151,47 @@ public class Drivetrain extends SubsystemBase {
         }
     }
 
-    public void setRobotRelativeVelocities(ChassisVelocities velocities) {
-        setRobotRelativeVelocities(velocities, DriveFeedforwards.zeros(4));
-    }
-
-    public void setRobotRelativeVelocities(ChassisVelocities velocities, DriveFeedforwards ff) {
+    private void setRobotRelativeVelocities(ChassisVelocities velocities, DriveFeedforwards ff) {
         setpointChassisVelocities = velocities;
         driveFeedforwards = ff;
     }
 
-    public void setFieldRelativeVelocities(ChassisVelocities fieldRelativeVelocities) {
-        setRobotRelativeVelocities(fieldRelativeVelocities.toRobotRelative(getHeading()));
+    private void setRobotRelativeVelocities(ChassisVelocities velocities) { setRobotRelativeVelocities(velocities, DriveFeedforwards.zeros(4)); }
+
+    private void setFieldRelativeVelocities(ChassisVelocities fieldRelativeVelocities) { setRobotRelativeVelocities(fieldRelativeVelocities.toRobotRelative(getHeading())); }
+
+    void driveAutomatedField(ChassisVelocities v) {
+        stateMachine.request(new StateRequest.AutomatedInput());
+        setFieldRelativeVelocities(v);
+    }
+
+    void driveAutomatedRobot(ChassisVelocities v) {
+        stateMachine.request(new StateRequest.AutomatedInput());
+        setRobotRelativeVelocities(v);
+    }
+
+    void driveAutomatedRobot(ChassisVelocities v, DriveFeedforwards ff) {
+        stateMachine.request(new StateRequest.AutomatedInput());
+        setRobotRelativeVelocities(v, ff);
+    }
+
+    void driveManualField(ChassisVelocities v) {
+        stateMachine.request(new StateRequest.ManualInput(v.omega, getRobotRelativeMeasuredVelocities().omega, getHeading()));
+        setFieldRelativeVelocities(v);
+    }
+
+    void driveManualRobot(ChassisVelocities v) {
+        stateMachine.request(new StateRequest.ManualInput(v.omega, getRobotRelativeMeasuredVelocities().omega, getHeading()));
+        setRobotRelativeVelocities(v);
+    }
+
+    void snapHeading(Rotation2d target) {
+        stateMachine.request(new StateRequest.ManualInputWithTarget(target));
     }
 
     void zeroIMU() {
+        // to prevent from locking to previous values.
+        stateMachine.request(new StateRequest.Release());
         resetPose(new Pose2d(getPose().getTranslation(), new Rotation2d(0.0)));
     }
 
@@ -173,6 +212,10 @@ public class Drivetrain extends SubsystemBase {
         return Rotation2d.fromDegrees(yawDeg);
     }
 
+    private double getGyroYawOmega() {
+        return Rotation2d.fromDegrees(gyroSignals.yawRate().getValueAsDouble());
+    }
+
     public Rotation2d getHeading() {
         return odometry.getEstimatedPosition().getRotation();
     }
@@ -184,7 +227,7 @@ public class Drivetrain extends SubsystemBase {
 
     public Pose2d getPose() { return odometry.getEstimatedPosition(); }
 
-    public void resetPose(Pose2d pose) { odometry.resetPose(pose); }
+    void resetPose(Pose2d pose) { odometry.resetPose(pose); }
 
     private void updatePreferences() {
         if (RobotState.isDisabled() && getFieldRelativeVelocity().getNorm() < 0.1) { // only when its stopped and disabled.
@@ -201,4 +244,13 @@ public class Drivetrain extends SubsystemBase {
                 return new BaseStatusSignal[] { yaw, yawRate };
             }
         }
+        }
+    }
+
+    private void updateState() {
+        if (RobotState.isDisabled()) { stateMachine.request(new StateRequest.Release()); }
+        currentState = stateMachine.getState();
+        Telemetry.log("Drive/State", currentState.toString());
+    }
+
 }
