@@ -170,6 +170,10 @@ public class SwerveModule {
         return new SwerveModuleVelocity(metersPerSecond, getMeasuredSteerAngle());
     }
 
+    public Angle getDriveWheelPosition() {
+        return odometrySignals.drivePos.getValue();
+    }
+
     public boolean isHealthy() {
         return steerMotor.isConnected() && driveMotor.isConnected() && steerEncoder.isConnected();
     }

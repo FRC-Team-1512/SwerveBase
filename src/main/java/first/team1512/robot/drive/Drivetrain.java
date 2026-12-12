@@ -10,8 +10,6 @@ import first.team1512.robot.util.SqrtController;
 
 import static org.wpilib.units.Units.MetersPerSecondPerSecond;
 
-import java.util.function.DoubleSupplier;
-
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
@@ -59,7 +57,6 @@ public class Drivetrain extends SubsystemBase {
 
     private final SqrtController headingController;
 
-    private static final DrivePreferences drivePreferences = new DrivePreferences();
     private double sysIdInput = 0.0;
 
     private static final DriveFeedforwards ZERO_FF = DriveFeedforwards.zeros(4);
@@ -67,13 +64,13 @@ public class Drivetrain extends SubsystemBase {
     public Drivetrain() {
         modules = new SwerveModule[4];
         modules[DriveConstants.ModuleLocation.FRONT_LEFT.ordinal()]
-            = new SwerveModule(Ports.CanId.FL_STEER.id, Ports.CanId.FL_DRIVE.id, Ports.CanId.FL_ENCODER.id, DriveConstants.Module.FRONT_LEFT, drivePreferences.getWheelCircumferenceMeters());
+            = new SwerveModule(Ports.CanId.FL_STEER.id, Ports.CanId.FL_DRIVE.id, Ports.CanId.FL_ENCODER.id, DriveConstants.Module.FRONT_LEFT, DrivePreferences.getWheelCircumferenceMeters());
         modules[DriveConstants.ModuleLocation.FRONT_RIGHT.ordinal()]
-            = new SwerveModule(Ports.CanId.FR_STEER.id, Ports.CanId.FR_DRIVE.id, Ports.CanId.FR_ENCODER.id, DriveConstants.Module.FRONT_RIGHT, drivePreferences.getWheelCircumferenceMeters());
+            = new SwerveModule(Ports.CanId.FR_STEER.id, Ports.CanId.FR_DRIVE.id, Ports.CanId.FR_ENCODER.id, DriveConstants.Module.FRONT_RIGHT, DrivePreferences.getWheelCircumferenceMeters());
         modules[DriveConstants.ModuleLocation.BACK_LEFT.ordinal()]
-            = new SwerveModule(Ports.CanId.BL_STEER.id, Ports.CanId.BL_DRIVE.id, Ports.CanId.BL_ENCODER.id, DriveConstants.Module.BACK_LEFT, drivePreferences.getWheelCircumferenceMeters());
+            = new SwerveModule(Ports.CanId.BL_STEER.id, Ports.CanId.BL_DRIVE.id, Ports.CanId.BL_ENCODER.id, DriveConstants.Module.BACK_LEFT, DrivePreferences.getWheelCircumferenceMeters());
         modules[DriveConstants.ModuleLocation.BACK_RIGHT.ordinal()]
-            = new SwerveModule(Ports.CanId.BR_STEER.id, Ports.CanId.BR_DRIVE.id, Ports.CanId.BR_ENCODER.id, DriveConstants.Module.BACK_RIGHT, drivePreferences.getWheelCircumferenceMeters());
+            = new SwerveModule(Ports.CanId.BR_STEER.id, Ports.CanId.BR_DRIVE.id, Ports.CanId.BR_ENCODER.id, DriveConstants.Module.BACK_RIGHT, DrivePreferences.getWheelCircumferenceMeters());
         gyro = new Pigeon2(Ports.CanId.PIGEON.id, new CANBus(Ports.CanId.PIGEON.port));
         
         gyroSignals = new GyroSignals(gyro.getYaw(), gyro.getAngularVelocityZWorld());
@@ -281,6 +278,16 @@ public class Drivetrain extends SubsystemBase {
         return Math.toRadians(gyroSignals.yawRate().getValueAsDouble());
     }
 
+    Angle getUnwrappedGyroHeading() {
+        return gyroSignals.yaw().getValue();
+    }
+
+    Angle[] getModuleDrivePositions() {
+        Angle pos[] = new Angle[4];
+        for (int i = 0; i < 4; ++i) { pos[i] = modules[i].getDriveWheelPosition(); }
+        return pos;
+    }
+
     public Rotation2d getHeading() {
         return odometry.getEstimatedPosition().getRotation();
     }
@@ -297,7 +304,7 @@ public class Drivetrain extends SubsystemBase {
     private void updatePreferences() {
         if (RobotState.isDisabled() && getFieldRelativeVelocity().getNorm() < 0.1) { // only when its stopped and disabled.
             for (int i = 0;i < 4; ++i) {
-                modules[i].setWheelCircumferenceMeters(drivePreferences.getWheelCircumferenceMeters());
+                modules[i].setWheelCircumferenceMeters(DrivePreferences.getWheelCircumferenceMeters());
             }
         } 
     }

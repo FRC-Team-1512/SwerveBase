@@ -9,20 +9,24 @@ public class DrivePreferences {
 
     public static final double defaultWheelDiameterMeters = DriveConstants.Tunable.WHEEL_DIAMETER_METERS;
 
-    public DrivePreferences() {
-        Preferences.initDouble(wheelDiameterMetersKey, defaultWheelDiameterMeters);
-    }
+    private DrivePreferences() {}
 
-    void setNewWheelDiameterMeters(double newDiameter) {
-        Preferences.setDouble(wheelDiameterMetersKey, newDiameter); // implement safety check later.
+    static { Preferences.initDouble(wheelDiameterMetersKey, defaultWheelDiameterMeters); }
+
+    static void setNewWheelDiameterMeters(double newDiameter) {
+        if (!(defaultWheelDiameterMeters * 0.9 < newDiameter && newDiameter < defaultWheelDiameterMeters * 1.1)) {
+            Telemetry.log("Drive/Preferences", "Diameter rejected; requested: " + newDiameter + " meters");
+        };
+        //only accept 10 % change in diameter
+        Preferences.setDouble(wheelDiameterMetersKey, newDiameter);
         Telemetry.log("Drive/Preferences", "Diameter now set to : " + newDiameter + " meters"); // log just in case.
     }
 
-    public double getWheelDiameterMeters() {
+    static public double getWheelDiameterMeters() {
         return Preferences.getDouble(wheelDiameterMetersKey, defaultWheelDiameterMeters);
     }
 
-    public double getWheelCircumferenceMeters() {
+    static public double getWheelCircumferenceMeters() {
         return getWheelDiameterMeters() * Math.PI;
     }
 }
