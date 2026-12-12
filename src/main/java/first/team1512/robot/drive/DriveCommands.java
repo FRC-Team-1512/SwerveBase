@@ -1,6 +1,8 @@
 package first.team1512.robot.drive;
 
 import org.wpilib.command2.Command;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.driverstation.RobotState;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
@@ -40,8 +42,11 @@ public class DriveCommands {
     public Command resetPose(Pose2d newPose) {
         return drivetrain.runOnce(() -> {
             drivetrain.resetPose(newPose);
-        });
-    }
+        })
+        .onlyWhile(RobotState::isDisabled)
+        .onlyIf(RobotState::isDisabled)
+        .ignoringDisable(true);
+    } // temporary :)
 
     public Command goToPose(Pose2d targetPose) {
         return drivetrain.run(() -> {

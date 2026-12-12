@@ -7,6 +7,7 @@ package first.team1512.robot;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.CommandXboxController;
+import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 
 import first.team1512.robot.drive.DriveCommands;
@@ -34,6 +35,11 @@ public class RobotContainer {
     driver.dpadLeft().onTrue(driveCommands.snapHeading(Rotation2d.fromDegrees(90)));
     driver.dpadDown().onTrue(driveCommands.snapHeading(Rotation2d.fromDegrees(180)));
     driver.dpadRight().onTrue(driveCommands.snapHeading(Rotation2d.fromDegrees(270)));
+
+    driver.a().onTrue(driveCommands.resetPose(new Pose2d()));
+
+    driver.rightBumper().whileTrue(driveCommands.goToPose(new Pose2d()));
+    driver.leftBumper().whileTrue(driveCommands.goToPose(new Pose2d(2.0, 1.0, Rotation2d.fromDegrees(40))));
   }
 
   public Command getAutonomousCommand() {
