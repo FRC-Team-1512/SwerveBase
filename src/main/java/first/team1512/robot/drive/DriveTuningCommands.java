@@ -36,7 +36,7 @@ public class DriveTuningCommands {
     private final ChassisVelocities slowForward = new ChassisVelocities(0.3, 0.0, 0.0);
     private final ChassisVelocities slowRotateCCW = new ChassisVelocities(0.0, 0.0, 1.0);
 
-    DriveTuningCommands(Drivetrain drivetrain) {
+    public DriveTuningCommands(Drivetrain drivetrain) {
         this.drivetrain = drivetrain;
 
         SysIdRoutine steerRoutine = new SysIdRoutine(
