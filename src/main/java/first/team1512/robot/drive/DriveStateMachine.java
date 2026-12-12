@@ -14,14 +14,17 @@ sealed interface DriveState {
     record Manual() implements VelocityControlled{}
     record HeadingLock(Rotation2d target) implements VelocityControlled{}
 
-    record SysId() implements DriveState {}
+    sealed interface SysId extends DriveState{}
+    record Steer() implements SysId{}
+    record Linear() implements SysId{}
+    record Rotation() implements SysId{}
 }
 
 sealed interface StateRequest {
     record ManualInput(double omega, double measuredOmega, Rotation2d heading) implements StateRequest{}
     record ManualInputWithTarget(Rotation2d targetHeading) implements StateRequest{}
     record AutomatedInput() implements StateRequest{}
-    record SysIdInput() implements StateRequest{}
+    record SysIdInput(DriveState.SysId sysIdType) implements StateRequest{}
 
     record Release() implements StateRequest{}
 }
@@ -67,7 +70,7 @@ public class DriveStateMachine {
             
             case AutomatedInput() -> { next = new DriveState.Automated(); }
             
-            case SysIdInput() -> { next = new DriveState.SysId(); }
+            case SysIdInput(DriveState.SysId sysIdType) -> { next = sysIdType; }
 
             case Release() -> { next = new DriveState.Manual(); }
         };

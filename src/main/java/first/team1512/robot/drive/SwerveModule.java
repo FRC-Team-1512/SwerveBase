@@ -9,7 +9,9 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.MotionMagicExpoVoltage;
+import com.ctre.phoenix6.controls.TorqueCurrentFOC;
 import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
+import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.hardware.ParentDevice;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
@@ -39,6 +41,10 @@ public class SwerveModule {
 
     private double wheelCircumferenceMeters;
 
+    private final VoltageOut steerSysIdRequest;
+    private final TorqueCurrentFOC driveSysIdRequest;
+    private final Rotation2d rotationSteerPosition;
+
     public SwerveModule(int steerCanId, int driveCanId, int encoderCanId, ModuleConfiguration config, double wheelCircumferenceMeters) {
         this.steerMotor = new TalonFX(steerCanId, config.canBus());
         this.driveMotor = new TalonFX(driveCanId, config.canBus());
@@ -55,6 +61,10 @@ public class SwerveModule {
         driveRequest = new VelocityTorqueCurrentFOC(0);
 
         this.wheelCircumferenceMeters = wheelCircumferenceMeters;
+
+        steerSysIdRequest = new VoltageOut(0.0);
+        driveSysIdRequest = new TorqueCurrentFOC(0.0).withDeadband(0.1);
+        rotationSteerPosition = config.position.getAngle().orElseThrow().plus(Rotation2d.CCW_90DEG);
     }
 
     private void configure() {
@@ -144,6 +154,12 @@ public class SwerveModule {
         steerMotor.setControl(steerRequest.withPosition(optimizedRotation));
         driveMotor.setControl(driveRequest.withVelocity(optimizedVelocityRps).withAcceleration(wheelAccelRpsPerSec));
     }
+
+    // use these only for sysId. do not call periodic on same loop.
+    void overrideSteerControl(double steerVolts) { steerMotor.setControl(steerSysIdRequest.withOutput(steerVolts)); }
+    void overrideSteerPosition(Rotation2d steerSetpoint) { steerMotor.setControl(steerRequest.withPosition(steerSetpoint.getRotations())); }
+    void overrideSteerForRotation() { steerMotor.setControl(steerRequest.withPosition(rotationSteerPosition.getRotations())); }
+    void overrideDriveControl(double driveAmps) { driveMotor.setControl(driveSysIdRequest.withOutput(driveAmps)); }
 
     public Rotation2d getMeasuredSteerAngle() {
         return Rotation2d.fromRotations(odometrySignals.steerPos().getValueAsDouble());

@@ -2,10 +2,15 @@ package first.team1512.robot.drive;
 
 import first.team1512.robot.Constants;
 import first.team1512.robot.Ports;
+import first.team1512.robot.drive.DriveState.Linear;
+import first.team1512.robot.drive.DriveState.Rotation;
+import first.team1512.robot.drive.DriveState.Steer;
 import first.team1512.robot.util.AllianceUtil;
 import first.team1512.robot.util.SqrtController;
 
 import static org.wpilib.units.Units.MetersPerSecondPerSecond;
+
+import java.util.function.DoubleSupplier;
 
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.driverstation.RobotState;
@@ -55,6 +60,7 @@ public class Drivetrain extends SubsystemBase {
     private final SqrtController headingController;
 
     private static final DrivePreferences drivePreferences = new DrivePreferences();
+    private double sysIdInput = 0.0;
 
     private static final DriveFeedforwards ZERO_FF = DriveFeedforwards.zeros(4);
 
@@ -125,7 +131,7 @@ public class Drivetrain extends SubsystemBase {
         updatePreferences();
         updateOdometry();
         updateVelocities();
-        runModulePeriodics();
+        updateModules();
     }
 
     private void configureSignals() {
@@ -133,8 +139,15 @@ public class Drivetrain extends SubsystemBase {
         ParentDevice.optimizeBusUtilizationForAll(gyro);
     }
 
-    private void runModulePeriodics() {
-        for (int i = 0; i < 4; ++i) { modules[i].periodic(); }
+    private void updateModules() {
+        switch (currentState) {
+            case DriveState.VelocityControlled _ -> {
+                for (int i = 0; i < 4; ++i) { modules[i].periodic(); }
+            }
+            case DriveState.SysId sysIdType -> {
+                sysIdOverrideControl(sysIdType);
+            }
+        }
     }
 
     private void updateSignals() {
@@ -197,6 +210,44 @@ public class Drivetrain extends SubsystemBase {
     void driveManualRobot(ChassisVelocities v) {
         stateMachine.request(new StateRequest.ManualInput(v.omega, getRobotRelativeMeasuredVelocities().omega, getHeading()));
         setRobotRelativeVelocities(v);
+    }
+
+    void runSteerSysId(double steerVolts) {
+        stateMachine.request(new StateRequest.SysIdInput(new Steer()));
+        sysIdInput = steerVolts;
+    }
+
+    void runLinearSysId(double driveAmps) {
+        stateMachine.request(new StateRequest.SysIdInput(new Linear()));
+        sysIdInput = driveAmps;
+    }
+
+    void runRotationSysId(double driveAmps) {
+        stateMachine.request(new StateRequest.SysIdInput(new Rotation()));
+        sysIdInput = driveAmps;
+    }
+
+    private void sysIdOverrideControl(DriveState.SysId sysIdType) {
+        switch(sysIdType) {
+            case Steer() -> {
+                for(int i = 0;i < 4; ++i) {
+                    modules[i].overrideSteerControl(sysIdInput);
+                    modules[i].overrideDriveControl(0.0);
+                }
+            }
+            case Linear() -> {
+                for (int i = 0;i < 4; ++i) {
+                    modules[i].overrideSteerPosition(Rotation2d.ZERO);
+                    modules[i].overrideDriveControl(sysIdInput);
+                }
+            }
+            case Rotation() -> {
+                for (int i = 0;i < 4; ++i) {
+                    modules[i].overrideSteerForRotation();
+                    modules[i].overrideDriveControl(sysIdInput);
+                }
+            }
+        }
     }
 
     void snapHeading(Rotation2d target) {
