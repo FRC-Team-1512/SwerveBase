@@ -44,7 +44,7 @@ public class SwerveModule {
         this.driveMotor = new TalonFX(driveCanId, config.canBus());
         this.steerEncoder = new CANcoder(encoderCanId, config.canBus());
         this.config = config;
-        this.odometrySignals = new OdometrySignals(null, null, null, null);
+        this.odometrySignals = new OdometrySignals(steerMotor.getPosition(), steerMotor.getVelocity(), driveMotor.getPosition(), driveMotor.getVelocity());
 
         configure();
 
@@ -115,10 +115,6 @@ public class SwerveModule {
         ParentDevice.optimizeBusUtilizationForAll(steerMotor, driveMotor, steerEncoder);
     }
 
-    void updateSignals() {
-        StatusSignal.refreshAll(odometrySignals.all());
-    }
-
     public void setVelocity(SwerveModuleVelocity velocity) {
         setTarget(velocity, new SwerveModuleAcceleration());
     }
@@ -128,6 +124,10 @@ public class SwerveModule {
         setpointVelocity.angle = velocity.angle;
         setpointAcceleration.acceleration = acceleration.acceleration;
         setpointAcceleration.angle = acceleration.angle;
+    }
+
+    void updateSignals() {
+        BaseStatusSignal.refreshAll(odometrySignals.all());
     }
 
     public void setWheelCircumferenceMeters(double wheelCircumferenceMeters) { this.wheelCircumferenceMeters = wheelCircumferenceMeters; }
@@ -171,9 +171,13 @@ public class SwerveModule {
     }
 
     public SwerveModulePosition getMeasuredPosition() {
-        double rotations = driveMotor.getPosition().getValueAsDouble();
+        double rotations = odometrySignals.drivePos.getValueAsDouble();
         double distanceMeters = rotations * wheelCircumferenceMeters;
         return new SwerveModulePosition(distanceMeters, getMeasuredSteerAngle());
+    }
+
+    OdometrySignals getOdometrySignals() {
+        return odometrySignals;
     }
 
     public record ModuleConfiguration(
