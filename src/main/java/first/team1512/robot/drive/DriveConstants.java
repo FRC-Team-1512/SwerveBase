@@ -36,6 +36,8 @@ public class DriveConstants {
 
         public static final double FB_LENGTH = 0.66675; // 26.25 inches
         public static final double LR_LENGTH = 0.66675; // 26.25 inches
+        public static final double BUMPER_FB_LENGTH = 0.97155; // estimate.
+        public static final double BUMPER_LR_LENGTH = 0.97155;
 
         public static final SwerveModule.ModuleConfiguration FRONT_LEFT = new SwerveModule.ModuleConfiguration(
             "FrontLeft", ModuleLocation.FRONT_LEFT, new Translation2d(FB_LENGTH/2.0, LR_LENGTH/2.0), Rotation2d.fromRotations(0.0955), new CANBus(Ports.CanId.FL_STEER.port)
@@ -56,6 +58,10 @@ public class DriveConstants {
     }
 
     public static final class Tunable {
+
+        public static final double EVASIVE_MANEUVER_OMEGA = 5.0;
+
+
         // test numbers based on VelocityVoltage, will be tuned.
         public static final double STEER_KS = 0.1;
         public static final double STEER_KV = 3.0;

@@ -123,6 +123,7 @@ public class Drivetrain extends SubsystemBase {
 
     private void updateVelocities() {
         ChassisVelocities headingAdjusted = new ChassisVelocities(setpointChassisVelocities.vx, setpointChassisVelocities.vy, setpointChassisVelocities.omega);
+        Translation2d rotationCenter = new Translation2d();
 
         if (!(currentState instanceof DriveState.VelocityControlled velocityState)) { return; }
         switch (velocityState) {
@@ -130,9 +131,12 @@ public class Drivetrain extends SubsystemBase {
             case DriveState.HeadingLock(Rotation2d target) -> {
                 headingAdjusted.omega += headingController.calculateRotation(getHeading().getRadians(), target.getRadians(), getGyroYawOmega());
             }
+            case DriveState.EvasiveManeuver(Translation2d rc) -> {
+                rotationCenter = rc;
+            }
         }
         ChassisVelocities discretized = headingAdjusted.discretize(Constants.LOOP_PERIOD);
-        SwerveModuleVelocity setpointModuleVelocities[] = kinematics.toSwerveModuleVelocities(discretized);
+        SwerveModuleVelocity setpointModuleVelocities[] = kinematics.toSwerveModuleVelocities(discretized, rotationCenter);
         setModuleTargets(setpointModuleVelocities);
     }
 
@@ -176,6 +180,22 @@ public class Drivetrain extends SubsystemBase {
     void driveManualRobot(ChassisVelocities v) {
         stateMachine.request(new StateRequest.ManualInput(v.omega, getRobotRelativeMeasuredVelocities().omega, getHeading()));
         setRobotRelativeVelocities(v);
+    }
+
+    void driveEvasiveRobot(ChassisVelocities v, boolean passLeft) {
+        Translation2d avoidZero = Math.hypot(v.vx, v.vy) < 0.05 ? new Translation2d(1, 0) : new Translation2d(v.vx, v.vy);
+        Translation2d squareTransformed = new Translation2d(avoidZero.getX() / (DriveConstants.Module.BUMPER_FB_LENGTH / 2), avoidZero.getY() / (DriveConstants.Module.BUMPER_LR_LENGTH / 2));
+        Translation2d p = squareTransformed.rotateBy(Rotation2d.fromDegrees(passLeft ? -45 : 45));
+        Translation2d pivot = new Translation2d(p.getX() >= 0 ? DriveConstants.Module.BUMPER_FB_LENGTH / 2 : - DriveConstants.Module.BUMPER_FB_LENGTH / 2,
+            p.getY() >= 0 ? DriveConstants.Module.BUMPER_LR_LENGTH / 2 : - DriveConstants.Module.BUMPER_LR_LENGTH / 2);
+        stateMachine.request(new StateRequest.EvasiveInput(pivot));
+        ChassisVelocities omegaFixed = new ChassisVelocities(v.vx, v.vy, passLeft? - DriveConstants.Tunable.EVASIVE_MANEUVER_OMEGA : DriveConstants.Tunable.EVASIVE_MANEUVER_OMEGA);
+        setRobotRelativeVelocities(omegaFixed);
+    }
+
+    void driveEvasiveField(ChassisVelocities v, boolean passLeft) {
+        ChassisVelocities robotRelative = v.toRobotRelative(getHeading());
+        driveEvasiveRobot(robotRelative, passLeft);
     }
 
     void snapHeading(Rotation2d target) {
