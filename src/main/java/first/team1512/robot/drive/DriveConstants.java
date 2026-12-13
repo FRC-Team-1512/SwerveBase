@@ -59,7 +59,7 @@ public class DriveConstants {
 
     public static final class Tunable {
 
-        public static final double EVASIVE_MANEUVER_OMEGA = 5.0;
+        public static final double EVASIVE_MANEUVER_OMEGA = 2.0;
 
 
         // test numbers based on VelocityVoltage, will be tuned.

@@ -185,7 +185,7 @@ public class Drivetrain extends SubsystemBase {
     void driveEvasiveRobot(ChassisVelocities v, boolean passLeft) {
         Translation2d avoidZero = Math.hypot(v.vx, v.vy) < 0.05 ? new Translation2d(1, 0) : new Translation2d(v.vx, v.vy);
         Translation2d squareTransformed = new Translation2d(avoidZero.getX() / (DriveConstants.Module.BUMPER_FB_LENGTH / 2), avoidZero.getY() / (DriveConstants.Module.BUMPER_LR_LENGTH / 2));
-        Translation2d p = squareTransformed.rotateBy(Rotation2d.fromDegrees(passLeft ? -45 : 45));
+        Translation2d p = squareTransformed.rotateBy(Rotation2d.fromDegrees(passLeft ? 45 : -45));
         Translation2d pivot = new Translation2d(p.getX() >= 0 ? DriveConstants.Module.BUMPER_FB_LENGTH / 2 : - DriveConstants.Module.BUMPER_FB_LENGTH / 2,
             p.getY() >= 0 ? DriveConstants.Module.BUMPER_LR_LENGTH / 2 : - DriveConstants.Module.BUMPER_LR_LENGTH / 2);
         stateMachine.request(new StateRequest.EvasiveInput(pivot));
