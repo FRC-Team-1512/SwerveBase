@@ -16,6 +16,8 @@ public class DriveConstants {
         FRONT_LEFT, FRONT_RIGHT, BACK_LEFT, BACK_RIGHT
     }
 
+    public static final int ODOMETRY_FREQUENCY = 250; // Hz
+    public static final int SYSID_SIGNAL_FREQUENCY = 100; // Hz, signals only used for sysId
     
     public static final class Module {
         public static final double STEER_SENSOR_TO_MECHANISM_RATIO = 1.0/1.0;
@@ -57,20 +59,20 @@ public class DriveConstants {
 
     public static final class Tunable {
         // test numbers based on VelocityVoltage, will be tuned.
-        public static final double STEER_KS = 0.1;
-        public static final double STEER_KV = 3.0;
-        public static final double STEER_KA = 0.0;
-        public static final double STEER_KP = 50.0;
+        public static final double STEER_KS = 0.31;
+        public static final double STEER_KV = 2.58;
+        public static final double STEER_KA = 0.33; // from sysid.
+        public static final double STEER_KP = 113.0;
         public static final double STEER_KI = 0.0;
-        public static final double STEER_KD = 0.5;
+        public static final double STEER_KD = 5.0;
         public static final double STEER_MM_CRUISE_VELOCITY = 0.0;
         public static final double STEER_MM_EXPO_KV = 3.1;
-        public static final double STEER_MM_EXPO_KA = 0.1;
+        public static final double STEER_MM_EXPO_KA = 0.38;
 
-        public static final double DRIVE_KS = 2.5;
-        public static final double DRIVE_KV = 0.0;
-        public static final double DRIVE_KA = 0.0;
-        public static final double DRIVE_KP = 30.0;
+        public static final double DRIVE_KS = 3.0;
+        public static final double DRIVE_KV = 0.078;
+        public static final double DRIVE_KA = 0.0; // 1.30 use this only when accelerating with useAccel
+        public static final double DRIVE_KP = 16.6;
         public static final double DRIVE_KI = 0.0;
         public static final double DRIVE_KD = 0.0;
 
