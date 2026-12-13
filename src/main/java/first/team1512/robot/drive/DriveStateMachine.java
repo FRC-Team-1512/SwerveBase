@@ -1,8 +1,10 @@
 package first.team1512.robot.drive;
 
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
 
 import first.team1512.robot.drive.StateRequest.AutomatedInput;
+import first.team1512.robot.drive.StateRequest.EvasiveInput;
 import first.team1512.robot.drive.StateRequest.SysIdInput;
 import first.team1512.robot.drive.StateRequest.ManualInput;
 import first.team1512.robot.drive.StateRequest.ManualInputWithTarget;
@@ -13,6 +15,7 @@ sealed interface DriveState {
     record Automated() implements VelocityControlled{}
     record Manual() implements VelocityControlled{}
     record HeadingLock(Rotation2d target) implements VelocityControlled{}
+    record EvasiveManeuver(Translation2d rotationCenter) implements VelocityControlled{}
 
     sealed interface SysId extends DriveState{}
     record Steer() implements SysId{}
@@ -23,6 +26,7 @@ sealed interface DriveState {
 sealed interface StateRequest {
     record ManualInput(double omega, double measuredOmega, Rotation2d heading) implements StateRequest{}
     record ManualInputWithTarget(Rotation2d targetHeading) implements StateRequest{}
+    record EvasiveInput(Translation2d rotationCenter) implements StateRequest{}
     record AutomatedInput() implements StateRequest{}
     record SysIdInput(DriveState.SysId sysIdType) implements StateRequest{}
 
@@ -66,6 +70,14 @@ public class DriveStateMachine {
             
             case ManualInputWithTarget(Rotation2d targetHeading) -> {
                 next = new DriveState.HeadingLock(targetHeading);
+            }
+
+            case EvasiveInput(Translation2d rotationCenter) -> {
+                if (curr instanceof DriveState.EvasiveManeuver) {
+                    next = curr;
+                } else {
+                    next = new DriveState.EvasiveManeuver(rotationCenter);
+                }
             }
             
             case AutomatedInput() -> { next = new DriveState.Automated(); }
