@@ -43,8 +43,8 @@ public class RobotContainer {
 
     driver.a().onTrue(driveCommands.resetPose(new Pose2d()));
 
-    driver.rightBumper().whileTrue(driveCommands.goToPose(new Pose2d()));
-    driver.leftBumper().whileTrue(driveCommands.goToPose(new Pose2d(2.0, 1.0, Rotation2d.fromDegrees(40))));
+    driver.rightTrigger().whileTrue(driveCommands.goToPose(new Pose2d()));
+    driver.leftTrigger().whileTrue(driveCommands.goToPose(new Pose2d(2.0, 1.0, Rotation2d.fromDegrees(40))));
 
     tuner.rightBumper().whileTrue(driveTuningCommands.tuneWheelDiameter());
     tuner.rightTrigger().whileTrue(driveTuningCommands.runRotationSysId());
