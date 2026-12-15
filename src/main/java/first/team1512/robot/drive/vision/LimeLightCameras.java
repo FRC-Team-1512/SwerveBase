@@ -1,7 +1,11 @@
 package first.team1512.robot.drive.vision;
 
+import org.wpilib.math.geometry.Rotation2d;
+
 import com.limelightvision.Limelight;
+import com.limelightvision.PoseEstimate;
 import com.limelightvision.PoseEstimateConfig;
+import com.limelightvision.PoseEstimateType;
 
 public class LimeLightCameras {
     Limelight camera;
@@ -32,5 +36,18 @@ public class LimeLightCameras {
             .withStdDevTheta(PoseEstimateConfig.UNTRUSTED, PoseEstimateConfig.UNTRUSTED, PoseEstimateConfig.UNTRUSTED)
             .withStdDevDistanceScaling(0.5, 0.0, 8.0) // Square root of distance for MT2
             .withStdDevTagCountDivision(0.5);
+
+        camera = new Limelight(VisionConstants.LL1Name, VisionConstants.LL1Pose)
+            .withPoseEstimateConfig_MT1(mt1Config)
+            .withPoseEstimateConfig_MT2(mt2Config);
+
+        camera.setUseSharedOrientation(true);
+    }
+
+    // only mt2 for now.
+
+    public PoseEstimate[] periodic(Rotation2d heading) {
+        Limelight.setSharedRobotOrientation(heading.getDegrees());
+        return camera.readAcceptedPoseEstimates(PoseEstimateType.MT2_WPIBLUE);
     }
 }

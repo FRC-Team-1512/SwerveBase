@@ -2,6 +2,7 @@ package first.team1512.robot.drive;
 
 import first.team1512.robot.Constants;
 import first.team1512.robot.Ports;
+import first.team1512.robot.drive.vision.LimeLightCameras;
 import first.team1512.robot.util.AllianceUtil;
 import first.team1512.robot.util.SqrtController;
 
@@ -23,6 +24,7 @@ import org.wpilib.telemetry.Telemetry;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.hardware.Pigeon2;
+import com.limelightvision.PoseEstimate;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
@@ -44,6 +46,7 @@ public class Drivetrain extends SubsystemBase {
 
     private final SwerveDriveKinematics kinematics;
     private final SwerveDrivePoseEstimator odometry;
+    private final LimeLightCameras llCameras;
 
     private final SqrtController headingController;
 
@@ -81,6 +84,8 @@ public class Drivetrain extends SubsystemBase {
 
         odometry = new SwerveDrivePoseEstimator(kinematics, getGyroHeading(), measuredModulePositions, Pose2d.ZERO);
 
+        llCameras = new LimeLightCameras();
+
         headingController = new SqrtController(DriveConstants.Tunable.HEADING_MAX_DECEL_RAD_PER_SEC_SQ, DriveConstants.Tunable.HEADING_MAX_SPEED_RAD_PER_SEC, DriveConstants.Tunable.HEADING_KP)
             .withErrorDeadband(Math.toRadians(1.0))
             .withSmoothingFactorP(8)
@@ -115,6 +120,7 @@ public class Drivetrain extends SubsystemBase {
         updateOdometry();
         updateVelocities();
         runModulePeriodics();
+        Telemetry.log("Drive/pose", getPose());
     }
 
     private void runModulePeriodics() {
@@ -215,6 +221,10 @@ public class Drivetrain extends SubsystemBase {
     private void updateOdometry() {
         for (SwerveModule module : modules) { measuredModulePositions[module.getIndex()] = module.getMeasuredPosition(); }
         odometry.updateWithTime(Timer.getTimestamp(), getGyroHeading(), measuredModulePositions); // TODO: use odometry thread later.
+        
+        for (PoseEstimate estimate : llCameras.periodic(getHeading())) {
+            odometry.addVisionMeasurement(estimate.pose, estimate.timestampSeconds);
+        }
     }
 
     public Pose2d getPose() { return odometry.getEstimatedPosition(); }
