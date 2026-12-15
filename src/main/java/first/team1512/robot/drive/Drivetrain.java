@@ -134,6 +134,7 @@ public class Drivetrain extends SubsystemBase {
         updateOdometry();
         updateVelocities();
         updateModules();
+        Telemetry.log("Drive/pose", getPose());
     }
 
     private void configureSignals() {

@@ -23,7 +23,7 @@ public class DriveTeleop extends Command {
 
     @Override
     public void execute() {
-        boolean isSlowMode = RobotContainer.driver.leftTrigger().getAsBoolean();
+        boolean isSlowMode = RobotContainer.driver.rightTrigger().getAsBoolean();
 
         // double vx = -MathUtil.applyDeadband(RobotContainer.driver.getLeftY(), 0.15);
         // double vy = -MathUtil.applyDeadband(RobotContainer.driver.getLeftX(), 0.15);

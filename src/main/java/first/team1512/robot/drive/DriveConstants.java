@@ -36,10 +36,10 @@ public class DriveConstants {
         public static final int DRIVE_PEAK_CURRENT_REVERSE = 80;
         public static final NeutralModeValue DRIVE_NEUTRAL_MODE = NeutralModeValue.Brake;
 
-        public static final double FB_LENGTH = 0.66675; // 26.25 inches
-        public static final double LR_LENGTH = 0.66675; // 26.25 inches
-        public static final double BUMPER_FB_LENGTH = 0.97155; // estimate.
-        public static final double BUMPER_LR_LENGTH = 0.97155;
+        public static final double FB_LENGTH = 0.55245; // 21.75 inches, 27 in frame
+        public static final double LR_LENGTH = 0.55245; // 21.75 inches, 27 in frame
+        public static final double BUMPER_FB_LENGTH = 0.8509; // estimate.
+        public static final double BUMPER_LR_LENGTH = 0.8509;
 
         public static final SwerveModule.ModuleConfiguration FRONT_LEFT = new SwerveModule.ModuleConfiguration(
             "FrontLeft", ModuleLocation.FRONT_LEFT, new Translation2d(FB_LENGTH/2.0, LR_LENGTH/2.0), Rotation2d.fromRotations(0.0955), new CANBus(Ports.CanId.FL_STEER.port)

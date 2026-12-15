@@ -17,7 +17,7 @@ public class DriveCommands {
 
     public DriveCommands(Drivetrain drivetrain) {
         this.drivetrain = drivetrain;
-        translationController = new SqrtController(8.0, 4.0, 5.0)
+        translationController = new SqrtController(7.0, 4.0, 4.0)
             .withSmoothingFactorP(6)
             .withErrorDeadband(0.01)
             .withToleranceRange(0.02);
