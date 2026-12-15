@@ -6,6 +6,8 @@ import first.team1512.robot.util.AllianceUtil;
 
 import static org.wpilib.units.Units.MetersPerSecondPerSecond;
 
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
@@ -133,6 +135,26 @@ public class Drivetrain extends SubsystemBase {
 
     void zeroIMU() {
         resetPose(new Pose2d(getPose().getTranslation(), new Rotation2d(0.0)));
+    }
+
+    public Command driveSquare() {
+        return Commands.sequence(
+            Commands.run(() -> {
+                setFieldRelativeVelocities(new ChassisVelocities(1, 0, 0));
+            }).withTimeout(1),
+            Commands.run(() -> {
+                setFieldRelativeVelocities(new ChassisVelocities(0, 1, 0));
+            }).withTimeout(1),
+            Commands.run(() -> {
+                setFieldRelativeVelocities(new ChassisVelocities(-1, 0, 0));
+            }).withTimeout(1),
+            Commands.run(() -> {
+                setFieldRelativeVelocities(new ChassisVelocities(0, -1, 0));
+            }).withTimeout(1),
+            Commands.run(() -> {
+                setFieldRelativeVelocities(new ChassisVelocities(0, 0, 0));
+            })
+        );
     }
 
     public ChassisVelocities getRobotRelativeMeasuredVelocities() {

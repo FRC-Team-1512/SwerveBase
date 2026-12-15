@@ -4,25 +4,31 @@
 
 package first.team1512.robot;
 
+import java.util.function.Supplier;
+
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.CommandXboxController;
+import org.wpilib.math.geometry.Rotation2d;
 
 import first.team1512.robot.drive.DriveCommands;
 import first.team1512.robot.drive.DriveTeleop;
 import first.team1512.robot.drive.Drivetrain;
+import first.team1512.robot.turt.Turt;
 
 public class RobotContainer {
 
   public static final CommandXboxController driver = new CommandXboxController(0);
 
   private final Drivetrain drivetrain;
+  private final Turt turt;
   private final DriveCommands driveCommands;
 
 
   public RobotContainer() {
     drivetrain = new Drivetrain();
     driveCommands = new DriveCommands(drivetrain);
+    turt = new Turt(drivetrain::getHeading, drivetrain::getPose);
     configureBindings();
   }
 
