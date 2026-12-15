@@ -23,7 +23,7 @@ public class DriveTeleop extends Command {
 
     @Override
     public void execute() {
-        boolean isSlowMode = RobotContainer.driver.leftBumper().getAsBoolean();
+        boolean isSlowMode = RobotContainer.driver.leftTrigger().getAsBoolean();
 
         // double vx = -MathUtil.applyDeadband(RobotContainer.driver.getLeftY(), 0.15);
         // double vy = -MathUtil.applyDeadband(RobotContainer.driver.getLeftX(), 0.15);
@@ -32,6 +32,9 @@ public class DriveTeleop extends Command {
         double vx = RobotContainer.driver.getLeftY();
         double vy = RobotContainer.driver.getLeftX();
         double rot = RobotContainer.driver.getRightX();
+
+        boolean evasiveLeft = RobotContainer.driver.leftBumper().getAsBoolean();
+        boolean evasiveRight = RobotContainer.driver.rightBumper().getAsBoolean();
 
         vx = Math.copySign(vx * vx, vx);
         vy = Math.copySign(vy * vy, vy);
@@ -54,7 +57,13 @@ public class DriveTeleop extends Command {
         //vy = _vyLimiter.calculate(vy);
         //rot = _rotLimiter.calculate(rot);
 
-        _drivetrain.driveManualField(new ChassisVelocities(vx, vy, rot));
+        if (evasiveLeft) {
+            _drivetrain.driveEvasiveField(new ChassisVelocities(vx, vy, rot), false);
+        } else if (evasiveRight) {
+            _drivetrain.driveEvasiveField(new ChassisVelocities(vx, vy, rot), true);
+        } else {
+            _drivetrain.driveManualField(new ChassisVelocities(vx, vy, rot));
+        }
 
         Telemetry.log("vx", vx);
         Telemetry.log("vy", vy);

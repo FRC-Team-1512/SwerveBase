@@ -12,19 +12,24 @@ import org.wpilib.math.geometry.Rotation2d;
 
 import first.team1512.robot.drive.DriveCommands;
 import first.team1512.robot.drive.DriveTeleop;
+import first.team1512.robot.drive.DriveTuningCommands;
 import first.team1512.robot.drive.Drivetrain;
 
 public class RobotContainer {
 
   public static final CommandXboxController driver = new CommandXboxController(0);
 
+  public static final CommandXboxController tuner = new CommandXboxController(4);
+
   private final Drivetrain drivetrain;
   private final DriveCommands driveCommands;
+  private final DriveTuningCommands driveTuningCommands;
 
 
   public RobotContainer() {
     drivetrain = new Drivetrain();
     driveCommands = new DriveCommands(drivetrain);
+    driveTuningCommands = new DriveTuningCommands(drivetrain);
     configureBindings();
   }
 
@@ -38,8 +43,13 @@ public class RobotContainer {
 
     driver.a().onTrue(driveCommands.resetPose(new Pose2d()));
 
-    driver.rightBumper().whileTrue(driveCommands.goToPose(new Pose2d()));
-    driver.leftBumper().whileTrue(driveCommands.goToPose(new Pose2d(2.0, 1.0, Rotation2d.fromDegrees(40))));
+    driver.rightTrigger().whileTrue(driveCommands.goToPose(new Pose2d()));
+    driver.leftTrigger().whileTrue(driveCommands.goToPose(new Pose2d(2.0, 1.0, Rotation2d.fromDegrees(40))));
+
+    tuner.rightBumper().whileTrue(driveTuningCommands.tuneWheelDiameter());
+    tuner.rightTrigger().whileTrue(driveTuningCommands.runRotationSysId());
+    tuner.leftBumper().whileTrue(driveTuningCommands.runLinearSysId());
+    tuner.leftTrigger().whileTrue(driveTuningCommands.runSteerSysId());
   }
 
   public Command getAutonomousCommand() {
