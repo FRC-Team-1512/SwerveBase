@@ -64,6 +64,8 @@ public class Drivetrain extends SubsystemBase {
 
     private static final DriveFeedforwards ZERO_FF = DriveFeedforwards.zeros(4);
 
+    private final DriveSim sim;
+
     public Drivetrain() {
         modules = new SwerveModule[4];
         modules[DriveConstants.ModuleLocation.FRONT_LEFT.ordinal()]
@@ -124,6 +126,9 @@ public class Drivetrain extends SubsystemBase {
         
         PathPlannerLogging.setLogActivePathCallback((poses) -> {}); // TODO: implement publish active path.
         PathPlannerLogging.setLogTargetPoseCallback((pose) -> {}); // TODO: implement publish target pose 
+
+        sim = new DriveSim(modules, gyro, kinematics);
+        sim.start();
     }
 
     @Override

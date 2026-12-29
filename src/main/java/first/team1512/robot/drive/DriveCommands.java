@@ -19,8 +19,8 @@ public class DriveCommands {
         this.drivetrain = drivetrain;
         translationController = new SqrtController(7.0, 4.0, 4.0)
             .withSmoothingFactorP(6)
-            .withErrorDeadband(0.01)
-            .withToleranceRange(0.02);
+            .withErrorDeadband(0.002)
+            .withToleranceRange(0.005);
         rotationController = new SqrtController(DriveConstants.Tunable.HEADING_MAX_DECEL_RAD_PER_SEC_SQ, DriveConstants.Tunable.HEADING_MAX_SPEED_RAD_PER_SEC, DriveConstants.Tunable.HEADING_KP)
             .withSmoothingFactorP(8)
             .withErrorDeadband(Math.toRadians(1.0))

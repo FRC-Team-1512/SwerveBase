@@ -7,6 +7,8 @@ import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
+import com.ctre.phoenix6.sim.CANcoderSimState;
+import com.ctre.phoenix6.sim.TalonFXSimState;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.MotionMagicExpoVoltage;
 import com.ctre.phoenix6.controls.TorqueCurrentFOC;
@@ -161,6 +163,10 @@ public class SwerveModule {
     void overrideSteerForRotation() { steerMotor.setControl(steerRequest.withPosition(rotationSteerPosition.getRotations())); }
     void overrideDriveControl(double driveAmps) { driveMotor.setControl(driveSysIdRequest.withOutput(driveAmps)); }
 
+    TalonFXSimState getDriveSim() { return driveMotor.getSimState(); }
+    TalonFXSimState getSteerSim() { return steerMotor.getSimState(); }
+    CANcoderSimState getEncoderSim() { return steerEncoder.getSimState(); }
+
     public Rotation2d getMeasuredSteerAngle() {
         return Rotation2d.fromRotations(odometrySignals.steerPos().getValueAsDouble());
     }
@@ -194,6 +200,10 @@ public class SwerveModule {
         double rotations = odometrySignals.drivePos.getValueAsDouble();
         double distanceMeters = rotations * wheelCircumferenceMeters;
         return new SwerveModulePosition(distanceMeters, getMeasuredSteerAngle());
+    }
+
+    public Rotation2d getEncoderOffset() {
+        return config.encoderOffset;
     }
 
     OdometrySignals getOdometrySignals() {
