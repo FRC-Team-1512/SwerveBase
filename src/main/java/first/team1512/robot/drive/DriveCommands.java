@@ -1,5 +1,7 @@
 package first.team1512.robot.drive;
 
+import static org.wpilib.units.Units.RadiansPerSecond;
+
 import org.wpilib.command2.Command;
 import org.wpilib.driverstation.DriverStation;
 import org.wpilib.driverstation.RobotState;
@@ -17,14 +19,15 @@ public class DriveCommands {
 
     public DriveCommands(Drivetrain drivetrain) {
         this.drivetrain = drivetrain;
-        translationController = new SqrtController(7.0, 4.0, 4.0)
+        translationController = new SqrtController(7.0, 4.0, 2.5)
             .withSmoothingFactorP(6)
             .withErrorDeadband(0.002)
             .withToleranceRange(0.005);
         rotationController = new SqrtController(DriveConstants.Tunable.HEADING_MAX_DECEL_RAD_PER_SEC_SQ, DriveConstants.Tunable.HEADING_MAX_SPEED_RAD_PER_SEC, DriveConstants.Tunable.HEADING_KP)
             .withSmoothingFactorP(8)
             .withErrorDeadband(Math.toRadians(1.0))
-            .withToleranceRange(Math.toRadians(1.5));
+            .withToleranceRange(Math.toRadians(1.5))
+            .withFinalSpeed(0.15);
     }
 
     public Command zeroIMU() {
@@ -63,7 +66,8 @@ public class DriveCommands {
             Pose2d curr = drivetrain.getPose();
             Translation2d direction = targetPose.getTranslation().minus(curr.getTranslation());
             double translationErr = direction.getNorm();
-            return translationController.atGoalLinear(translationErr, 0.0) && rotationController.atGoalRotation(curr.getRotation().getRadians(), targetPose.getRotation().getRadians());
+            return translationController.atGoalLinear(translationErr, 0.0, drivetrain.getFieldRelativeVelocity().getNorm()) 
+                && rotationController.atGoalRotation(curr.getRotation().getRadians(), targetPose.getRotation().getRadians(), drivetrain.getGyroOmega().in(RadiansPerSecond));
         })
         .finallyDo(() -> drivetrain.driveAutomatedRobot(new ChassisVelocities()));
     }

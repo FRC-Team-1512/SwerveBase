@@ -104,7 +104,7 @@ public class Drivetrain extends SubsystemBase {
         headingController = new SqrtController(DriveConstants.Tunable.HEADING_MAX_DECEL_RAD_PER_SEC_SQ, DriveConstants.Tunable.HEADING_MAX_SPEED_RAD_PER_SEC, DriveConstants.Tunable.HEADING_KP)
             .withErrorDeadband(Math.toRadians(1.0))
             .withSmoothingFactorP(8)
-            .withaccelLeadTime(0.05);
+            .withAccelLeadTime(0.05);
 
         RobotConfig config = null;
         try { config = RobotConfig.fromGUISettings(); } catch (Exception e) { e.printStackTrace(); }
@@ -180,10 +180,11 @@ public class Drivetrain extends SubsystemBase {
         ChassisVelocities discretized = headingAdjusted.discretize(Constants.LOOP_PERIOD);
         SwerveModuleVelocity setpointModuleVelocities[] = kinematics.toSwerveModuleVelocities(discretized, rotationCenter);
         setModuleTargets(setpointModuleVelocities);
+        Telemetry.log("Drive/SwerveSetpoint", setpointModuleVelocities);
     }
 
     private void setModuleTargets(SwerveModuleVelocity[] moduleTargets) {
-        moduleTargets = SwerveDriveKinematics.desaturateWheelVelocities(moduleTargets, 10); // TODO use real max vel meters per second... I think use physical limits here.
+        moduleTargets = SwerveDriveKinematics.desaturateWheelVelocities(moduleTargets, 4.7); // TODO use real max vel meters per second... I think use physical limits here.
         for (int i = 0; i < 4; ++i) {
             SwerveModuleAcceleration acc = new SwerveModuleAcceleration(driveFeedforwards.accelerations()[i].in(MetersPerSecondPerSecond), moduleTargets[i].angle);
             modules[i].setTarget(moduleTargets[i], acc);
@@ -311,6 +312,10 @@ public class Drivetrain extends SubsystemBase {
 
     Angle getUnwrappedGyroHeading() {
         return gyroSignals.yaw().getValue();
+    }
+
+    AngularVelocity getGyroOmega() {
+        return gyroSignals.yawRate().getValue();
     }
 
     Angle[] getModuleDrivePositions() {

@@ -10,8 +10,10 @@ public class SqrtController {
 
     private final double smoothingFactorP;
     private final double accelLeadTime;
+
+    private final double finalSpeed;
     
-    public SqrtController(double maxAcceleration, double maxVelocity, double kp, double errorDeadband, double toleranceRange, double smoothingFactorP, double accelLeadTime) {
+    public SqrtController(double maxAcceleration, double maxVelocity, double kp, double errorDeadband, double toleranceRange, double smoothingFactorP, double accelLeadTime, double finalSpeed) {
         if (!(kp > 0.0)) {
             throw new IllegalArgumentException("kp must be > 0, got " + kp);
         }
@@ -22,27 +24,32 @@ public class SqrtController {
         this.toleranceRange = toleranceRange;
         this.smoothingFactorP = smoothingFactorP;
         this.accelLeadTime = accelLeadTime;
+        this.finalSpeed = finalSpeed;
     }
 
     // minimum requirements
     public SqrtController(double maxAcceleration, double maxVelocity, double kp) {
-        this(maxAcceleration, maxVelocity, kp, 0.0, 0.0, Double.POSITIVE_INFINITY, 0.05);
+        this(maxAcceleration, maxVelocity, kp, 0.0, 0.0, Double.POSITIVE_INFINITY, 0.05, 0.05);
     }
 
     public SqrtController withErrorDeadband(double errorDeadband) {
-        return new SqrtController(this.maxAcceleration, this.maxVelocity, this.kp, errorDeadband, this.toleranceRange, this.smoothingFactorP, this.accelLeadTime);
+        return new SqrtController(this.maxAcceleration, this.maxVelocity, this.kp, errorDeadband, this.toleranceRange, this.smoothingFactorP, this.accelLeadTime, this.finalSpeed);
     }
 
     public SqrtController withToleranceRange(double toleranceRange) {
-        return new SqrtController(this.maxAcceleration, this.maxVelocity, this.kp, this.errorDeadband, toleranceRange, this.smoothingFactorP, this.accelLeadTime);
+        return new SqrtController(this.maxAcceleration, this.maxVelocity, this.kp, this.errorDeadband, toleranceRange, this.smoothingFactorP, this.accelLeadTime, this.finalSpeed);
     }
 
     public SqrtController withSmoothingFactorP(double smoothingFactorP) {
-        return new SqrtController(this.maxAcceleration, this.maxVelocity, this.kp, this.errorDeadband, this.toleranceRange, smoothingFactorP, this.accelLeadTime);
+        return new SqrtController(this.maxAcceleration, this.maxVelocity, this.kp, this.errorDeadband, this.toleranceRange, smoothingFactorP, this.accelLeadTime, this.finalSpeed);
     }
 
-    public SqrtController withaccelLeadTime(double accelLeadTime) {
-        return new SqrtController(this.maxAcceleration, this.maxVelocity, this.kp, this.errorDeadband, this.toleranceRange, this.smoothingFactorP, accelLeadTime);
+    public SqrtController withAccelLeadTime(double accelLeadTime) {
+        return new SqrtController(this.maxAcceleration, this.maxVelocity, this.kp, this.errorDeadband, this.toleranceRange, this.smoothingFactorP, accelLeadTime, this.finalSpeed);
+    }
+
+    public SqrtController withFinalSpeed(double finalSpeed) {
+        return new SqrtController(this.maxAcceleration, this.maxVelocity, this.kp, this.errorDeadband, this.toleranceRange, this.smoothingFactorP, this.accelLeadTime, finalSpeed);
     }
 
     public double calculate(double err, double currentApproachingVelocity, double newMaxAcceleration) {
@@ -86,6 +93,10 @@ public class SqrtController {
         return isWithinTolerance(getLinearError(current, target), toleranceRange);
     }
 
+    public boolean atGoalLinear(double current, double target, double speed) {
+        return isWithinTolerance(getLinearError(current, target), toleranceRange) && isWithinTolerance(speed, finalSpeed);
+    }
+
     public double calculateRotation(double current, double target, double currentVelocity, double newMaxAcceleration) {
         double err = getRotationError(current, target);
         double approachingVelocity = Math.signum(err) * currentVelocity;
@@ -103,6 +114,10 @@ public class SqrtController {
 
     public boolean atGoalRotation(double current, double target) {
         return isWithinTolerance(getRotationError(current, target), toleranceRange);
+    }
+
+    public boolean atGoalRotation(double current, double target, double speed) {
+        return isWithinTolerance(getRotationError(current, target), toleranceRange) && isWithinTolerance(speed, finalSpeed);
     }
 
     private static double applyDeadband(double value, double deadband) {
